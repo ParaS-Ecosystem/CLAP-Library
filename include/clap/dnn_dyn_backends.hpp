@@ -364,6 +364,8 @@ extern abi::cudnnStatus_t (*p_cudnnCreateConvolutionDescriptor)(
 extern abi::cudnnStatus_t (*p_cudnnSetConvolution2dDescriptor)(
     abi::cudnnConvolutionDescriptor_t, int, int, int, int, int, int,
     abi::cudnnConvolutionMode_t, abi::cudnnDataType_t);
+extern abi::cudnnStatus_t (*p_cudnnSetConvolutionGroupCount)(
+    abi::cudnnConvolutionDescriptor_t, int);
 extern abi::cudnnStatus_t (*p_cudnnDestroyConvolutionDescriptor)(
     abi::cudnnConvolutionDescriptor_t);
 extern abi::cudnnStatus_t (*p_cudnnConvolutionForward)(
@@ -583,6 +585,8 @@ extern abi::miopenStatus_t (*p_miopenCreateConvolutionDescriptor)(
 extern abi::miopenStatus_t (*p_miopenInitConvolutionDescriptor)(
     abi::miopenConvolutionDescriptor_t, abi::miopenConvolutionMode_t, int, int,
     int, int, int, int);
+extern abi::miopenStatus_t (*p_miopenSetConvolutionGroupCount)(
+    abi::miopenConvolutionDescriptor_t, int);
 extern abi::miopenStatus_t (*p_miopenDestroyConvolutionDescriptor)(
     abi::miopenConvolutionDescriptor_t);
 extern abi::miopenStatus_t (*p_miopenConvolutionForward)(

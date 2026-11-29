@@ -13,7 +13,8 @@ int main() {
   C alpha{1, 1};
   double beta = double(0);
   auto b = BlasFactory::create();
-  b->her2k(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, 2, 2, &alpha, A, 2, B, 2, beta, Cmat, 2);
+  b->her2k(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, 2, 2, &alpha, A,
+           2, B, 2, beta, Cmat, 2);
   std::cout << Cmat[0] << " " << Cmat[3] << "\n";
   return 0;
 }

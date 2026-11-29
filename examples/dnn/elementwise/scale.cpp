@@ -15,7 +15,6 @@
 // along with this library. If not, see <https://www.gnu.org/licenses/>.
 // -----------------------------------------------------------------------------
 
-
 #include <dnn.hh>
 #include "clap/examples/dnn_example_device.hh"
 
@@ -23,25 +22,29 @@
 #include <vector>
 
 int main() {
-    auto backend = clap::createDnnBackend();
-    clap_example::Device device(*backend);
+  auto backend = clap::createDnnBackend();
+  clap_example::Device device(*backend);
 
-    clap::TensorDesc d(clap::DataType::Float32, {2, 2, 4});
+  clap::TensorDesc d(clap::DataType::Float32, {2, 2, 4});
 
-    const auto support = backend->supports(
-        clap::DnnCapabilityQuery::forOperation(clap::DnnOperation::TensorScale, d),
-        device.ctx);
-    std::cout << "Backend: " << backend->name() << "\n";
-    std::cout << "TensorScale supported: " << (support ? "yes" : "no") << " " << support.reason << "\n";
-    if (!support)
-        return 0;
+  const auto support =
+      backend->supports(clap::DnnCapabilityQuery::forOperation(
+                            clap::DnnOperation::TensorScale, d),
+                        device.ctx);
+  std::cout << "Backend: " << backend->name() << "\n";
+  std::cout << "TensorScale supported: " << (support ? "yes" : "no") << " "
+            << support.reason << "\n";
+  if (!support)
+    return 0;
 
-    std::vector<float> x = {-3, -1, -0.25f, 0.5f, 2, -2, 5, 7, 0.75f, -0.5f, 4, -4, 1.5f, -1.5f, 3, 8};
-    void* d_y = device.uploadVector(x);
-    backend->tensorScale(d, d_y, 2.5f, device.ctx);
+  std::vector<float> x = {-3,    -1,    -0.25f, 0.5f, 2,    -2,    5, 7,
+                          0.75f, -0.5f, 4,      -4,   1.5f, -1.5f, 3, 8};
+  void *d_y = device.uploadVector(x);
+  backend->tensorScale(d, d_y, 2.5f, device.ctx);
 
-    const auto y = device.downloadVector<float>(d_y, x.size());
-    std::cout << "scaled by 2.5: ";
-    for (float v : y) std::cout << v << ' ';
-    std::cout << '\n';
+  const auto y = device.downloadVector<float>(d_y, x.size());
+  std::cout << "scaled by 2.5: ";
+  for (float v : y)
+    std::cout << v << ' ';
+  std::cout << '\n';
 }

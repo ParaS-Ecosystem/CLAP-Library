@@ -29,8 +29,7 @@ public:
   RocBlasBackend();
   ~RocBlasBackend();
 
-
-//Level 1
+  // Level 1
 
   void copy(int n, const float *x, int incx, float *y, int incy) override;
   void copy(int n, const double *x, int incx, double *y, int incy) override;
@@ -107,7 +106,7 @@ public:
   int iamax(int n, const std::complex<float> *X, int incX) override;
   int iamax(int n, const std::complex<double> *X, int incX) override;
 
-//Level 2
+  // Level 2
 
   void gemv(Layout layout, Transpose trans, int m, int n, const float alpha,
             const float *A, int lda, const float *x, int incx, const float beta,
@@ -313,53 +312,63 @@ public:
             const double *X, int incx, const double *Y, int incy,
             double *Ap) override;
 
-      
   // Device-resident GEMM
-  void gemm_device(Layout, Transpose, Transpose, int, int, int, float , const float*,
-                   int, const float*, int, float , float*, int, void* = nullptr) override;
-  void gemm_device(Layout, Transpose, Transpose, int, int, int, double , const double*,
-                   int, const double*, int, double , double*, int, void* = nullptr) override;
-  void gemm_device(Layout, Transpose, Transpose, int, int, int, const std::complex<float> *,
-                   const std::complex<float>*, int, const std::complex<float>*, int, 
-                   const std::complex<float> *, std::complex<float>*, int, void* = nullptr) override;
-  void gemm_device(Layout, Transpose, Transpose, int, int, int, const std::complex<double> *,
-                   const std::complex<double>*, int, const std::complex<double>*, int, 
-                   const std::complex<double> *, std::complex<double>*, int, void* = nullptr) override;
-                   
-  void gemm_bf16_device(Layout, Transpose, Transpose, int, int, int,
-                        float, const void*, int, const void*, int, float, void*, int,
-                        void* = nullptr) override;
+  void gemm_device(Layout, Transpose, Transpose, int, int, int, float,
+                   const float *, int, const float *, int, float, float *, int,
+                   void * = nullptr) override;
+  void gemm_device(Layout, Transpose, Transpose, int, int, int, double,
+                   const double *, int, const double *, int, double, double *,
+                   int, void * = nullptr) override;
+  void gemm_device(Layout, Transpose, Transpose, int, int, int,
+                   const std::complex<float> *, const std::complex<float> *,
+                   int, const std::complex<float> *, int,
+                   const std::complex<float> *, std::complex<float> *, int,
+                   void * = nullptr) override;
+  void gemm_device(Layout, Transpose, Transpose, int, int, int,
+                   const std::complex<double> *, const std::complex<double> *,
+                   int, const std::complex<double> *, int,
+                   const std::complex<double> *, std::complex<double> *, int,
+                   void * = nullptr) override;
 
-  void gemm_strided_batched_bf16_device(Layout, Transpose, Transpose, int, int, int, float,
-                                        const void*, int, long long, const void*, int,
-                                        long long, float, void*, int, long long, int,
-                                        void* = nullptr) override;
+  void gemm_bf16_device(Layout, Transpose, Transpose, int, int, int, float,
+                        const void *, int, const void *, int, float, void *,
+                        int, void * = nullptr) override;
 
-  void gemm_strided_batched_device(Layout, Transpose, Transpose,
-                                   int, int, int, float, const void*, int, long long,
-                                   const void*, int, long long, float, void*, int, long long,
-                                   int, void* = nullptr) override;
+  void gemm_strided_batched_bf16_device(Layout, Transpose, Transpose, int, int,
+                                        int, float, const void *, int,
+                                        long long, const void *, int, long long,
+                                        float, void *, int, long long, int,
+                                        void * = nullptr) override;
 
-  void gemm_strided_batched_device(Layout, Transpose, Transpose,
-                                   int, int, int, double, const double*, int, long long,
-                                   const double*, int, long long, double, double*, int, long long,
-                                   int, void* = nullptr) override;
+  void gemm_strided_batched_device(Layout, Transpose, Transpose, int, int, int,
+                                   float, const void *, int, long long,
+                                   const void *, int, long long, float, void *,
+                                   int, long long, int,
+                                   void * = nullptr) override;
 
-  void gemm_strided_batched_device(Layout, Transpose, Transpose,
-                                   int, int, int, const std::complex<float>*,
-                                   const std::complex<float>*, int, long long,
-                                   const std::complex<float>*, int, long long,
-                                   const std::complex<float>*,std::complex<float>*,
-                                   int, long long, int, void* = nullptr) override;
+  void gemm_strided_batched_device(Layout, Transpose, Transpose, int, int, int,
+                                   double, const double *, int, long long,
+                                   const double *, int, long long, double,
+                                   double *, int, long long, int,
+                                   void * = nullptr) override;
 
-  void gemm_strided_batched_device(Layout, Transpose, Transpose,
-                                   int, int, int, const std::complex<double>*,
-                                   const std::complex<double>*, int, long long,
-                                   const std::complex<double>*, int, long long,
-                                   const std::complex<double>*, std::complex<double>*,
-                                   int, long long, int, void* = nullptr) override;
+  void gemm_strided_batched_device(Layout, Transpose, Transpose, int, int, int,
+                                   const std::complex<float> *,
+                                   const std::complex<float> *, int, long long,
+                                   const std::complex<float> *, int, long long,
+                                   const std::complex<float> *,
+                                   std::complex<float> *, int, long long, int,
+                                   void * = nullptr) override;
 
-//Level 3
+  void gemm_strided_batched_device(Layout, Transpose, Transpose, int, int, int,
+                                   const std::complex<double> *,
+                                   const std::complex<double> *, int, long long,
+                                   const std::complex<double> *, int, long long,
+                                   const std::complex<double> *,
+                                   std::complex<double> *, int, long long, int,
+                                   void * = nullptr) override;
+
+  // Level 3
 
   void gemm(Layout layout, Transpose transA, Transpose transB, int m, int n,
             int k, float alpha, const float *A, int lda, const float *B,
@@ -480,4 +489,4 @@ public:
              std::complex<double> *C, int ldc) override;
 };
 
-}
+} // namespace clap

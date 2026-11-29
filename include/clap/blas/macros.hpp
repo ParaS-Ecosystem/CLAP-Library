@@ -30,7 +30,7 @@
 #define clap_cublasDestroy clap::dyn::p_cublasDestroy_v2
 #define clap_cudaMemset clap::dyn::p_cudaMemset
 
-//Level 1
+// Level 1
 #define clap_cublasScopy clap::dyn::p_cublasScopy_v2
 #define clap_cublasDcopy clap::dyn::p_cublasDcopy_v2
 #define clap_cublasSscal clap::dyn::p_cublasSscal_v2
@@ -84,7 +84,7 @@
 #define clap_cublasCswap clap::dyn::p_cublasCswap_v2
 #define clap_cublasZswap clap::dyn::p_cublasZswap_v2
 
-//Level 2
+// Level 2
 #define clap_cublasSgemv clap::dyn::p_cublasSgemv_v2
 #define clap_cublasDgemv clap::dyn::p_cublasDgemv_v2
 #define clap_cublasCgemv clap::dyn::p_cublasCgemv_v2
@@ -152,7 +152,7 @@
 #define clap_cublasSspr2 clap::dyn::p_cublasSspr2_v2
 #define clap_cublasDspr2 clap::dyn::p_cublasDspr2_v2
 
-//Level 3
+// Level 3
 #define clap_cublasSgemm clap::dyn::p_cublasSgemm_v2
 #define clap_cublasDgemm clap::dyn::p_cublasDgemm_v2
 #define clap_cublasCgemm clap::dyn::p_cublasCgemm_v2
@@ -187,7 +187,7 @@
 #define clap_cublasZher2k clap::dyn::p_cublasZher2k_v2
 
 //==========*Openblas*=========
-//Level 1
+// Level 1
 #define clap_cblas_scopy clap::dyn::p_cblas_scopy
 #define clap_cblas_dcopy clap::dyn::p_cblas_dcopy
 #define clap_cblas_sscal clap::dyn::p_cblas_sscal
@@ -234,7 +234,7 @@
 #define clap_cblas_icamax clap::dyn::p_cblas_icamax
 #define clap_cblas_izamax clap::dyn::p_cblas_izamax
 
-//Level 2
+// Level 2
 #define clap_cblas_sgemv clap::dyn::p_cblas_sgemv
 #define clap_cblas_dgemv clap::dyn::p_cblas_dgemv
 #define clap_cblas_cgemv clap::dyn::p_cblas_cgemv
@@ -302,7 +302,7 @@
 #define clap_cblas_sspr2 clap::dyn::p_cblas_sspr2
 #define clap_cblas_dspr2 clap::dyn::p_cblas_dspr2
 
-//Level 3
+// Level 3
 #define clap_cblas_sgemm clap::dyn::p_cblas_sgemm
 #define clap_cblas_dgemm clap::dyn::p_cblas_dgemm
 #define clap_cblas_cgemm clap::dyn::p_cblas_cgemm
@@ -340,7 +340,7 @@
 #define clap_hipMemcpy clap::dyn::p_hipMemcpy
 #define clap_hipDeviceSynchronize clap::dyn::p_hipDeviceSynchronize
 
-//Level 1
+// Level 1
 #define clap_rocblas_create_handle clap::dyn::p_rocblas_create_handle
 #define clap_rocblas_destroy_handle clap::dyn::p_rocblas_destroy_handle
 #define clap_rocblas_isamax clap::dyn::p_rocblas_isamax
@@ -388,7 +388,7 @@
 #define clap_rocblas_zdscal clap::dyn::p_rocblas_zdscal
 #define clap_rocblas_cswap clap::dyn::p_rocblas_cswap
 #define clap_rocblas_zswap clap::dyn::p_rocblas_zswap
-//Level 2
+// Level 2
 #define clap_rocblasSgemv clap::dyn::p_rocblas_sgemv
 #define clap_rocblasDgemv clap::dyn::p_rocblas_dgemv
 #define clap_rocblasCgemv clap::dyn::p_rocblas_cgemv
@@ -455,7 +455,7 @@
 #define clap_rocblasDspr clap::dyn::p_rocblas_dspr
 #define clap_rocblasSspr2 clap::dyn::p_rocblas_sspr2
 #define clap_rocblasDspr2 clap::dyn::p_rocblas_dspr2
-//Level 3
+// Level 3
 #define clap_rocblas_sgemm clap::dyn::p_rocblas_sgemm
 #define clap_rocblas_dgemm clap::dyn::p_rocblas_dgemm
 #define clap_rocblas_cgemm clap::dyn::p_rocblas_cgemm
@@ -487,4 +487,4 @@
 #define clap_rocblas_cher2k clap::dyn::p_rocblas_cher2k
 #define clap_rocblas_zher2k clap::dyn::p_rocblas_zher2k
 
-#endif  // CLAP_DISABLE_BLAS_MACROS
+#endif // CLAP_DISABLE_BLAS_MACROS

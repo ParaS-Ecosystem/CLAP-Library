@@ -431,11 +431,13 @@ void CuBlasBackend::gemm(Layout layout, Transpose transA, Transpose transB,
 
   cuComplex *dA = nullptr, *dB = nullptr, *dC = nullptr;
 
-  const size_t sizeA = static_cast<size_t>(lda) *
-                       static_cast<size_t>(transA == Transpose::NoTrans ? K : m);
+  const size_t sizeA =
+      static_cast<size_t>(lda) *
+      static_cast<size_t>(transA == Transpose::NoTrans ? K : m);
 
-  const size_t sizeB = static_cast<size_t>(ldb) *
-                       static_cast<size_t>(transB == Transpose::NoTrans ? n : K);
+  const size_t sizeB =
+      static_cast<size_t>(ldb) *
+      static_cast<size_t>(transB == Transpose::NoTrans ? n : K);
 
   const size_t sizeC = static_cast<size_t>(ldc) * static_cast<size_t>(n);
 
@@ -471,11 +473,13 @@ void CuBlasBackend::gemm(Layout layout, Transpose transA, Transpose transB,
 
   cuDoubleComplex *dA = nullptr, *dB = nullptr, *dC = nullptr;
 
-  const size_t sizeA = static_cast<size_t>(lda) *
-                       static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
+  const size_t sizeA =
+      static_cast<size_t>(lda) *
+      static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
 
-  const size_t sizeB = static_cast<size_t>(ldb) *
-                       static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
+  const size_t sizeB =
+      static_cast<size_t>(ldb) *
+      static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
 
   const size_t sizeC = static_cast<size_t>(ldc) * static_cast<size_t>(n);
 
@@ -762,8 +766,7 @@ void CuBlasBackend::trmm(Layout layout, Side side, Uplo uplo, Transpose trans,
 
   clap_cudaMalloc((void **)&dA, sizeA * sizeof(cuDoubleComplex));
   clap_cudaMalloc((void **)&dB, sizeB * sizeof(cuDoubleComplex));
-  clap_cudaMalloc((void **)&dC,
-                  sizeB * sizeof(cuDoubleComplex));
+  clap_cudaMalloc((void **)&dC, sizeB * sizeof(cuDoubleComplex));
   clap_cudaMemcpy(dA, A, sizeA * sizeof(cuDoubleComplex),
                   cudaMemcpyHostToDevice);
   clap_cudaMemcpy(dB, B, sizeB * sizeof(cuDoubleComplex),
@@ -993,6 +996,4 @@ void CuBlasBackend::her2k(Layout layout, Uplo uplo, Transpose trans, int n,
   clap_cudaFree(dC);
 }
 
-}
-
-
+} // namespace clap

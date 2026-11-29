@@ -37,6 +37,6 @@ inline cublasDiagType_t to_cublas_diag(Diag d) {
 inline cublasSideMode_t to_cublas_side(Side s) {
   return (s == Side::Left) ? CUBLAS_SIDE_LEFT : CUBLAS_SIDE_RIGHT;
 }
-}
+} // namespace clap
 
 #endif // CLAP_BLAS_CUBLAS_CUBLAS_UTILS_HPP

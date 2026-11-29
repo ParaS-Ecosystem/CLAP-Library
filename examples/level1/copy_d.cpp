@@ -25,36 +25,36 @@ int main() {
     return 1;
   }
 
-    double* y =(double*)malloc(n * sizeof(double));
+  double *y = (double *)malloc(n * sizeof(double));
 
-    for (int i = 0; i < n; i++) {
-      x[i] = (double)((rand() % 10) + 1);
+  for (int i = 0; i < n; i++) {
+    x[i] = (double)((rand() % 10) + 1);
 
-      y[i] = 0.0;
-    }
+    y[i] = 0.0;
+  }
 
-    auto backend = clap::BlasFactory::create();
+  auto backend = clap::BlasFactory::create();
 
-   auto start = high_resolution_clock::now();
+  auto start = high_resolution_clock::now();
 
-    backend->copy(n, x, 1, y, 1);
+  backend->copy(n, x, 1, y, 1);
 
-    auto stop = high_resolution_clock::now();
+  auto stop = high_resolution_clock::now();
 
-    printf("\nAfter CLAP COPY:\n");
+  printf("\nAfter CLAP COPY:\n");
 
-    for (int i = 0; i < n; i++) {
-      printf("x[%d] = %lf   y[%d] = %lf\n", i, x[i], i, y[i]);
-    }
+  for (int i = 0; i < n; i++) {
+    printf("x[%d] = %lf   y[%d] = %lf\n", i, x[i], i, y[i]);
+  }
 
-    free(x);
-    free(y);
+  free(x);
+  free(y);
 
-    double total_seconds = duration<double>(stop - start).count();
+  double total_seconds = duration<double>(stop - start).count();
 
-    printf("Total time : %.6f s\n", total_seconds);
+  printf("Total time : %.6f s\n", total_seconds);
 
-    printf("============================\n");
+  printf("============================\n");
 
-    return 0;
+  return 0;
 }

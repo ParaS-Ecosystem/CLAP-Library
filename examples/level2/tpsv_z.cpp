@@ -10,7 +10,8 @@ int main() {
   C AP[3] = {C{2, 0}, C{1, 1}, C{3, 0}};
   C x[2] = {C{5, 1}, C{6, 0}};
   auto b = BlasFactory::create();
-  b->tpsv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, Diag::NonUnit, 2, AP, x, 1);
+  b->tpsv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, Diag::NonUnit, 2,
+          AP, x, 1);
   std::cout << x[0] << " " << x[1] << "\n";
   return 0;
 }

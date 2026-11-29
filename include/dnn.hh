@@ -23,15 +23,14 @@
 
 namespace clap {
 
-inline std::unique_ptr<IDnnBackend> createDnnBackend()
-{
+inline std::unique_ptr<IDnnBackend> createDnnBackend() {
 #if defined(gpu)
-    return DnnFactory::create(DnnBackendType::GPU);
+  return DnnFactory::create(DnnBackendType::GPU);
 #elif defined(cpu)
-    return DnnFactory::create(DnnBackendType::CPU);
+  return DnnFactory::create(DnnBackendType::CPU);
 #else
-    return DnnFactory::create(DnnBackendType::CPU);
+  return DnnFactory::create(DnnBackendType::CPU);
 #endif
 }
 
-}
+} // namespace clap

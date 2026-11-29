@@ -24,7 +24,8 @@ namespace clap {
 
 class DnnFactory {
 public:
-    static std::unique_ptr<IDnnBackend> create(DnnBackendType requested = DnnBackendType::CPU);
+  static std::unique_ptr<IDnnBackend>
+  create(DnnBackendType requested = DnnBackendType::CPU);
 };
 
-}
+} // namespace clap

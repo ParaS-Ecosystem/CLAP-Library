@@ -51,7 +51,7 @@ extern cublasStatus_t (*p_cublasDgemm_v2)(
     int m, int n, int k, const double *alpha, const double *A, int lda,
     const double *B, int ldb, const double *beta, double *C, int ldc);
 
-//Level 1
+// Level 1
 
 extern cublasStatus_t (*p_cublasScopy_v2)(cublasHandle_t, int, const float *,
                                           int, float *, int);
@@ -160,35 +160,32 @@ extern cublasStatus_t (*p_cublasZswap_v2)(cublasHandle_t, int,
                                           cuDoubleComplex *, int,
                                           cuDoubleComplex *, int);
 
-//Level 2
+// Level 2
 
 extern cublasStatus_t (*p_cublasSgemv_v2)(cublasHandle_t handle,
-                                          cublasOperation_t trans,
-                                          int m, int n,
+                                          cublasOperation_t trans, int m, int n,
                                           const float *alpha, const float *A,
-                                          int lda, const float *x,
-                                          int incx, const float *beta,
-                                          float *y, int incy);
-extern cublasStatus_t (*p_cublasDgemv_v2)(cublasHandle_t handle,
-                                          cublasOperation_t trans,
-                                          int m, int n,
-                                          const double *alpha, const double *A,
-                                          int lda, const double *x,
-                                          int incx, const double *beta,
-                                          double *y, int incy);
-
-extern cublasStatus_t (*p_cublasCgemv_v2)(cublasHandle_t handle, cublasOperation_t trans, int m,
-                                          int n, const std::complex<float> *alpha,
-                                          const std::complex<float> *A, int lda,
-                                          const std::complex<float> *X, int incx,
-                                          const std::complex<float> *beta, std::complex<float> *Y, int incy);
-
-extern cublasStatus_t (*p_cublasZgemv_v2)(cublasHandle_t handle, cublasOperation_t trans, int m,
-                                          int n, const std::complex<double> *alpha,
-                                          const std::complex<double> *A, int lda,
-                                          const std::complex<double> *X, int incx,
-                                          const std::complex<double> *beta, std::complex<double> *Y,
+                                          int lda, const float *x, int incx,
+                                          const float *beta, float *y,
                                           int incy);
+extern cublasStatus_t (*p_cublasDgemv_v2)(cublasHandle_t handle,
+                                          cublasOperation_t trans, int m, int n,
+                                          const double *alpha, const double *A,
+                                          int lda, const double *x, int incx,
+                                          const double *beta, double *y,
+                                          int incy);
+
+extern cublasStatus_t (*p_cublasCgemv_v2)(
+    cublasHandle_t handle, cublasOperation_t trans, int m, int n,
+    const std::complex<float> *alpha, const std::complex<float> *A, int lda,
+    const std::complex<float> *X, int incx, const std::complex<float> *beta,
+    std::complex<float> *Y, int incy);
+
+extern cublasStatus_t (*p_cublasZgemv_v2)(
+    cublasHandle_t handle, cublasOperation_t trans, int m, int n,
+    const std::complex<double> *alpha, const std::complex<double> *A, int lda,
+    const std::complex<double> *X, int incx, const std::complex<double> *beta,
+    std::complex<double> *Y, int incy);
 
 extern cublasStatus_t (*p_cublasSsymv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo, int n,
@@ -204,243 +201,222 @@ extern cublasStatus_t (*p_cublasDsymv_v2)(cublasHandle_t handle,
                                           int incy);
 extern cublasStatus_t (*p_cublasChemv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const std::complex<float> *alpha, const std::complex<float> *A,
-    int lda, const std::complex<float> *X, int incx,
-    const std::complex<float> *beta, std::complex<float> *Y, int incy);
+    const std::complex<float> *alpha, const std::complex<float> *A, int lda,
+    const std::complex<float> *X, int incx, const std::complex<float> *beta,
+    std::complex<float> *Y, int incy);
 extern cublasStatus_t (*p_cublasZhemv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const std::complex<double> *alpha, const std::complex<double> *A,
-    int lda, const std::complex<double> *X, int incx,
-    const std::complex<double> *beta, std::complex<double> *Y,
-    int incy);
-extern cublasStatus_t (*p_cublasStrmv_v2)(cublasHandle_t handle,
-                                          cublasFillMode_t uplo,
-                                          cublasOperation_t trans,
-                                          cublasDiagType_t diag, int n,
-                                          const float *A, int lda,
-                                          float *X, int incx);
+    const std::complex<double> *alpha, const std::complex<double> *A, int lda,
+    const std::complex<double> *X, int incx, const std::complex<double> *beta,
+    std::complex<double> *Y, int incy);
+extern cublasStatus_t (*p_cublasStrmv_v2)(
+    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
+    cublasDiagType_t diag, int n, const float *A, int lda, float *X, int incx);
 extern cublasStatus_t (*p_cublasDtrmv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo,
                                           cublasOperation_t trans,
                                           cublasDiagType_t diag, int n,
-                                          const double *A, int lda,
-                                          double *X, int incx);
-extern cublasStatus_t (*p_cublasCtrmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<float> *A,
-    int lda, std::complex<float> *X, int incx);
-extern cublasStatus_t (*p_cublasZtrmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<double> *A,
-    int lda, std::complex<double> *X, int incx);
-extern cublasStatus_t (*p_cublasStrsv_v2)(cublasHandle_t handle,
+                                          const double *A, int lda, double *X,
+                                          int incx);
+extern cublasStatus_t (*p_cublasCtrmv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo,
                                           cublasOperation_t trans,
                                           cublasDiagType_t diag, int n,
-                                          const float *A, int lda,
-                                          float *X, int incx);
+                                          const std::complex<float> *A, int lda,
+                                          std::complex<float> *X, int incx);
+extern cublasStatus_t (*p_cublasZtrmv_v2)(
+    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
+    cublasDiagType_t diag, int n, const std::complex<double> *A, int lda,
+    std::complex<double> *X, int incx);
+extern cublasStatus_t (*p_cublasStrsv_v2)(
+    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
+    cublasDiagType_t diag, int n, const float *A, int lda, float *X, int incx);
 extern cublasStatus_t (*p_cublasDtrsv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo,
                                           cublasOperation_t trans,
                                           cublasDiagType_t diag, int n,
-                                          const double *A, int lda,
-                                          double *X, int incx);
-extern cublasStatus_t (*p_cublasCtrsv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<float> *A,
-    int lda, std::complex<float> *X, int incx);
+                                          const double *A, int lda, double *X,
+                                          int incx);
+extern cublasStatus_t (*p_cublasCtrsv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n,
+                                          const std::complex<float> *A, int lda,
+                                          std::complex<float> *X, int incx);
 extern cublasStatus_t (*p_cublasZtrsv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<double> *A,
-    int lda, std::complex<double> *X, int incx);
+    cublasDiagType_t diag, int n, const std::complex<double> *A, int lda,
+    std::complex<double> *X, int incx);
 extern cublasStatus_t (*p_cublasCgerc_v2)(
-    cublasHandle_t handle, int m, int n,
-    const std::complex<float> *alpha, const std::complex<float> *X,
-    int incx, const std::complex<float> *Y, int incy,
-    std::complex<float> *A, int lda);
+    cublasHandle_t handle, int m, int n, const std::complex<float> *alpha,
+    const std::complex<float> *X, int incx, const std::complex<float> *Y,
+    int incy, std::complex<float> *A, int lda);
 extern cublasStatus_t (*p_cublasZgerc_v2)(
-    cublasHandle_t handle, int m, int n,
-    const std::complex<double> *alpha, const std::complex<double> *X,
-    int incx, const std::complex<double> *Y, int incy,
-    std::complex<double> *A, int lda);
-extern cublasStatus_t (*p_cublasSger_v2)(cublasHandle_t handle, int m,
-                                         int n, const float *alpha,
-                                         const float *X, int incx,
-                                         const float *Y, int incy,
+    cublasHandle_t handle, int m, int n, const std::complex<double> *alpha,
+    const std::complex<double> *X, int incx, const std::complex<double> *Y,
+    int incy, std::complex<double> *A, int lda);
+extern cublasStatus_t (*p_cublasSger_v2)(cublasHandle_t handle, int m, int n,
+                                         const float *alpha, const float *X,
+                                         int incx, const float *Y, int incy,
                                          float *A, int lda);
-extern cublasStatus_t (*p_cublasDger_v2)(cublasHandle_t handle, int m,
-                                         int n, const double *alpha,
-                                         const double *X, int incx,
-                                         const double *Y, int incy,
+extern cublasStatus_t (*p_cublasDger_v2)(cublasHandle_t handle, int m, int n,
+                                         const double *alpha, const double *X,
+                                         int incx, const double *Y, int incy,
                                          double *A, int lda);
 extern cublasStatus_t (*p_cublasCgeru_v2)(
-    cublasHandle_t handle, int m, int n,
-    const std::complex<float> *alpha, const std::complex<float> *X,
-    int incx, const std::complex<float> *Y, int incy,
-    std::complex<float> *A, int lda);
+    cublasHandle_t handle, int m, int n, const std::complex<float> *alpha,
+    const std::complex<float> *X, int incx, const std::complex<float> *Y,
+    int incy, std::complex<float> *A, int lda);
 extern cublasStatus_t (*p_cublasZgeru_v2)(
-    cublasHandle_t handle, int m, int n,
-    const std::complex<double> *alpha, const std::complex<double> *X,
-    int incx, const std::complex<double> *Y, int incy,
-    std::complex<double> *A, int lda);
+    cublasHandle_t handle, int m, int n, const std::complex<double> *alpha,
+    const std::complex<double> *X, int incx, const std::complex<double> *Y,
+    int incy, std::complex<double> *A, int lda);
 extern cublasStatus_t (*p_cublasSsyr_v2)(cublasHandle_t handle,
                                          cublasFillMode_t uplo, int n,
                                          const float *alpha, const float *X,
-                                         int incx, float *A,
-                                         int lda);
+                                         int incx, float *A, int lda);
 extern cublasStatus_t (*p_cublasDsyr_v2)(cublasHandle_t handle,
                                          cublasFillMode_t uplo, int n,
                                          const double *alpha, const double *X,
-                                         int incx, double *A,
-                                         int lda);
+                                         int incx, double *A, int lda);
 extern cublasStatus_t (*p_cublasSsyr2_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo, int n,
                                           const float *alpha, const float *X,
-                                          int incx, const float *Y,
-                                          int incy, float *A,
-                                          int lda);
+                                          int incx, const float *Y, int incy,
+                                          float *A, int lda);
 extern cublasStatus_t (*p_cublasDsyr2_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo, int n,
                                           const double *alpha, const double *X,
-                                          int incx, const double *Y,
-                                          int incy, double *A,
-                                          int lda);
-extern cublasStatus_t (*p_cublasCher_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const float *alpha, const std::complex<float> *X, int incx,
-    std::complex<float> *A, int lda);
+                                          int incx, const double *Y, int incy,
+                                          double *A, int lda);
+extern cublasStatus_t (*p_cublasCher_v2)(cublasHandle_t handle,
+                                         cublasFillMode_t uplo, int n,
+                                         const float *alpha,
+                                         const std::complex<float> *X, int incx,
+                                         std::complex<float> *A, int lda);
 extern cublasStatus_t (*p_cublasZher_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const double *alpha, const std::complex<double> *X, int incx,
-    std::complex<double> *A, int lda);
+    cublasHandle_t handle, cublasFillMode_t uplo, int n, const double *alpha,
+    const std::complex<double> *X, int incx, std::complex<double> *A, int lda);
 extern cublasStatus_t (*p_cublasCher2_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const std::complex<float> *alpha, const std::complex<float> *X,
-    int incx, const std::complex<float> *Y, int incy,
-    std::complex<float> *A, int lda);
+    const std::complex<float> *alpha, const std::complex<float> *X, int incx,
+    const std::complex<float> *Y, int incy, std::complex<float> *A, int lda);
 extern cublasStatus_t (*p_cublasZher2_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const std::complex<double> *alpha, const std::complex<double> *X,
-    int incx, const std::complex<double> *Y, int incy,
-    std::complex<double> *A, int lda);
+    const std::complex<double> *alpha, const std::complex<double> *X, int incx,
+    const std::complex<double> *Y, int incy, std::complex<double> *A, int lda);
 extern cublasStatus_t (*p_cublasChpr_v2)(cublasHandle_t handle,
                                          cublasFillMode_t uplo, int n,
                                          const float *alpha,
-                                         const std::complex<float> *X,
-                                         int incx,
+                                         const std::complex<float> *X, int incx,
                                          std::complex<float> *AP);
 extern cublasStatus_t (*p_cublasZhpr_v2)(cublasHandle_t handle,
                                          cublasFillMode_t uplo, int n,
                                          const double *alpha,
                                          const std::complex<double> *X,
-                                         int incx,
-                                         std::complex<double> *AP);
+                                         int incx, std::complex<double> *AP);
 extern cublasStatus_t (*p_cublasChpr2_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const std::complex<float> *alpha, const std::complex<float> *X,
-    int incx, const std::complex<float> *Y, int incy,
-    std::complex<float> *AP);
+    const std::complex<float> *alpha, const std::complex<float> *X, int incx,
+    const std::complex<float> *Y, int incy, std::complex<float> *AP);
 extern cublasStatus_t (*p_cublasZhpr2_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    const std::complex<double> *alpha, const std::complex<double> *X,
-    int incx, const std::complex<double> *Y, int incy,
-    std::complex<double> *AP);
+    const std::complex<double> *alpha, const std::complex<double> *X, int incx,
+    const std::complex<double> *Y, int incy, std::complex<double> *AP);
 extern cublasStatus_t (*p_cublasSgbmv_v2)(
-    cublasHandle_t handle, cublasOperation_t trans, int m,
-    int n, int KL, int KU, const float *alpha,
-    const float *A, int lda, const float *X, int incx,
-    const float *beta, float *Y, int incy);
+    cublasHandle_t handle, cublasOperation_t trans, int m, int n, int KL,
+    int KU, const float *alpha, const float *A, int lda, const float *X,
+    int incx, const float *beta, float *Y, int incy);
 extern cublasStatus_t (*p_cublasDgbmv_v2)(
-    cublasHandle_t handle, cublasOperation_t trans, int m,
-    int n, int KL, int KU, const double *alpha,
-    const double *A, int lda, const double *X, int incx,
-    const double *beta, double *Y, int incy);
+    cublasHandle_t handle, cublasOperation_t trans, int m, int n, int KL,
+    int KU, const double *alpha, const double *A, int lda, const double *X,
+    int incx, const double *beta, double *Y, int incy);
 extern cublasStatus_t (*p_cublasCgbmv_v2)(
-    cublasHandle_t handle, cublasOperation_t trans, int m,
-    int n, int Kl, int Ku,
-    const std::complex<float> *alpha, const std::complex<float> *A,
+    cublasHandle_t handle, cublasOperation_t trans, int m, int n, int Kl,
+    int Ku, const std::complex<float> *alpha, const std::complex<float> *A,
     int lda, const std::complex<float> *X, int incx,
     const std::complex<float> *beta, std::complex<float> *Y, int incy);
 extern cublasStatus_t (*p_cublasZgbmv_v2)(
-    cublasHandle_t handle, cublasOperation_t trans, int m,
-    int n, int Kl, int Ku,
-    const std::complex<double> *alpha, const std::complex<double> *A,
+    cublasHandle_t handle, cublasOperation_t trans, int m, int n, int Kl,
+    int Ku, const std::complex<double> *alpha, const std::complex<double> *A,
     int lda, const std::complex<double> *X, int incx,
-    const std::complex<double> *beta, std::complex<double> *Y,
-    int incy);
+    const std::complex<double> *beta, std::complex<double> *Y, int incy);
 extern cublasStatus_t (*p_cublasChbmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, int n,
-    int k, const std::complex<float> *alpha,
-    const std::complex<float> *A, int lda,
-    const std::complex<float> *X, int incx,
-    const std::complex<float> *beta, std::complex<float> *Y, int incy);
+    cublasHandle_t handle, cublasFillMode_t uplo, int n, int k,
+    const std::complex<float> *alpha, const std::complex<float> *A, int lda,
+    const std::complex<float> *X, int incx, const std::complex<float> *beta,
+    std::complex<float> *Y, int incy);
 extern cublasStatus_t (*p_cublasZhbmv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n, int k,
-    const std::complex<double> *alpha, const std::complex<double> *A,
-    int lda, const std::complex<double> *X, int incx,
-    const std::complex<double> *beta, std::complex<double> *Y,
-    int incy);
+    const std::complex<double> *alpha, const std::complex<double> *A, int lda,
+    const std::complex<double> *X, int incx, const std::complex<double> *beta,
+    std::complex<double> *Y, int incy);
 extern cublasStatus_t (*p_cublasSsbmv_v2)(cublasHandle_t handle,
-                                          cublasFillMode_t uplo, int n,
-                                          int k, const float *alpha,
-                                          const float *A, int lda,
-                                          const float *X, int incx,
+                                          cublasFillMode_t uplo, int n, int k,
+                                          const float *alpha, const float *A,
+                                          int lda, const float *X, int incx,
                                           const float *beta, float *Y,
                                           int incy);
 extern cublasStatus_t (*p_cublasDsbmv_v2)(cublasHandle_t handle,
-                                          cublasFillMode_t uplo, int n,
-                                          int k, const double *alpha,
-                                          const double *A, int lda,
-                                          const double *X, int incx,
+                                          cublasFillMode_t uplo, int n, int k,
+                                          const double *alpha, const double *A,
+                                          int lda, const double *X, int incx,
                                           const double *beta, double *Y,
                                           int incy);
-extern cublasStatus_t (*p_cublasStbmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k, const float *A,
-    int lda, float *X, int incx);
-extern cublasStatus_t (*p_cublasDtbmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k, const double *A,
-    int lda, double *X, int incx);
-extern cublasStatus_t (*p_cublasCtbmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k,
-    const std::complex<float> *A, int lda, std::complex<float> *X,
-    int incx);
+extern cublasStatus_t (*p_cublasStbmv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n, int k,
+                                          const float *A, int lda, float *X,
+                                          int incx);
+extern cublasStatus_t (*p_cublasDtbmv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n, int k,
+                                          const double *A, int lda, double *X,
+                                          int incx);
+extern cublasStatus_t (*p_cublasCtbmv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n, int k,
+                                          const std::complex<float> *A, int lda,
+                                          std::complex<float> *X, int incx);
 extern cublasStatus_t (*p_cublasZtbmv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k,
-    const std::complex<double> *A, int lda, std::complex<double> *X,
-    int incx);
-extern cublasStatus_t (*p_cublasStbsv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k, const float *A,
-    int lda, float *X, int incx);
-extern cublasStatus_t (*p_cublasDtbsv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k, const double *A,
-    int lda, double *X, int incx);
-extern cublasStatus_t (*p_cublasCtbsv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k,
-    const std::complex<float> *A, int lda, std::complex<float> *X,
-    int incx);
+    cublasDiagType_t diag, int n, int k, const std::complex<double> *A, int lda,
+    std::complex<double> *X, int incx);
+extern cublasStatus_t (*p_cublasStbsv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n, int k,
+                                          const float *A, int lda, float *X,
+                                          int incx);
+extern cublasStatus_t (*p_cublasDtbsv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n, int k,
+                                          const double *A, int lda, double *X,
+                                          int incx);
+extern cublasStatus_t (*p_cublasCtbsv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n, int k,
+                                          const std::complex<float> *A, int lda,
+                                          std::complex<float> *X, int incx);
 extern cublasStatus_t (*p_cublasZtbsv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, int k,
-    const std::complex<double> *A, int lda, std::complex<double> *X,
-    int incx);
+    cublasDiagType_t diag, int n, int k, const std::complex<double> *A, int lda,
+    std::complex<double> *X, int incx);
 extern cublasStatus_t (*p_cublasChpmv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
     const std::complex<float> *alpha, const std::complex<float> *Ap,
-    const std::complex<float> *X, int incx,
-    const std::complex<float> *beta, std::complex<float> *Y, int incy);
+    const std::complex<float> *X, int incx, const std::complex<float> *beta,
+    std::complex<float> *Y, int incy);
 extern cublasStatus_t (*p_cublasZhpmv_v2)(
     cublasHandle_t handle, cublasFillMode_t uplo, int n,
     const std::complex<double> *alpha, const std::complex<double> *Ap,
-    const std::complex<double> *X, int incx,
-    const std::complex<double> *beta, std::complex<double> *Y,
-    int incy);
+    const std::complex<double> *X, int incx, const std::complex<double> *beta,
+    std::complex<double> *Y, int incy);
 extern cublasStatus_t (*p_cublasSspmv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo, int n,
                                           const float *alpha, const float *Ap,
@@ -457,42 +433,42 @@ extern cublasStatus_t (*p_cublasStpmv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo,
                                           cublasOperation_t trans,
                                           cublasDiagType_t diag, int n,
-                                          const float *Ap, float *X,
-                                          int incx);
-extern cublasStatus_t (*p_cublasDtpmv_v2)(cublasHandle_t handle,
+                                          const float *Ap, float *X, int incx);
+extern cublasStatus_t (*p_cublasDtpmv_v2)(
+    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
+    cublasDiagType_t diag, int n, const double *Ap, double *X, int incx);
+extern cublasStatus_t (*p_cublasCtpmv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo,
                                           cublasOperation_t trans,
                                           cublasDiagType_t diag, int n,
-                                          const double *Ap, double *X,
-                                          int incx);
-extern cublasStatus_t (*p_cublasCtpmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<float> *Ap,
-    std::complex<float> *X, int incx);
-extern cublasStatus_t (*p_cublasZtpmv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<double> *Ap,
-    std::complex<double> *X, int incx);
+                                          const std::complex<float> *Ap,
+                                          std::complex<float> *X, int incx);
+extern cublasStatus_t (*p_cublasZtpmv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n,
+                                          const std::complex<double> *Ap,
+                                          std::complex<double> *X, int incx);
 extern cublasStatus_t (*p_cublasStpsv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo,
                                           cublasOperation_t trans,
                                           cublasDiagType_t diag, int n,
-                                          const float *Ap, float *X,
-                                          int incx);
-extern cublasStatus_t (*p_cublasDtpsv_v2)(cublasHandle_t handle,
+                                          const float *Ap, float *X, int incx);
+extern cublasStatus_t (*p_cublasDtpsv_v2)(
+    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
+    cublasDiagType_t diag, int n, const double *Ap, double *X, int incx);
+extern cublasStatus_t (*p_cublasCtpsv_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo,
                                           cublasOperation_t trans,
                                           cublasDiagType_t diag, int n,
-                                          const double *Ap, double *X,
-                                          int incx);
-extern cublasStatus_t (*p_cublasCtpsv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<float> *Ap,
-    std::complex<float> *X, int incx);
-extern cublasStatus_t (*p_cublasZtpsv_v2)(
-    cublasHandle_t handle, cublasFillMode_t uplo, cublasOperation_t trans,
-    cublasDiagType_t diag, int n, const std::complex<double> *Ap,
-    std::complex<double> *X, int incx);
+                                          const std::complex<float> *Ap,
+                                          std::complex<float> *X, int incx);
+extern cublasStatus_t (*p_cublasZtpsv_v2)(cublasHandle_t handle,
+                                          cublasFillMode_t uplo,
+                                          cublasOperation_t trans,
+                                          cublasDiagType_t diag, int n,
+                                          const std::complex<double> *Ap,
+                                          std::complex<double> *X, int incx);
 extern cublasStatus_t (*p_cublasSspr_v2)(cublasHandle_t handle,
                                          cublasFillMode_t uplo, int n,
                                          const float *alpha, const float *X,
@@ -504,15 +480,15 @@ extern cublasStatus_t (*p_cublasDspr_v2)(cublasHandle_t handle,
 extern cublasStatus_t (*p_cublasSspr2_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo, int n,
                                           const float *alpha, const float *X,
-                                          int incx, const float *Y,
-                                          int incy, float *Ap);
+                                          int incx, const float *Y, int incy,
+                                          float *Ap);
 extern cublasStatus_t (*p_cublasDspr2_v2)(cublasHandle_t handle,
                                           cublasFillMode_t uplo, int n,
                                           const double *alpha, const double *X,
-                                          int incx, const double *Y,
-                                          int incy, double *Ap);
+                                          int incx, const double *Y, int incy,
+                                          double *Ap);
 
-//Level 3
+// Level 3
 
 extern cublasStatus_t (*p_cublasSgemm_v2)(
     cublasHandle_t handle, cublasOperation_t transa, cublasOperation_t transb,
@@ -671,7 +647,7 @@ extern cublasStatus_t (*p_cublasZher2k_v2)(
 
 //==========Openblas=======
 
-//Level 1
+// Level 1
 
 extern void (*p_cblas_scopy)(int, const float *, int, float *, int);
 extern void (*p_cblas_dcopy)(int, const double *, int, double *, int);
@@ -738,7 +714,7 @@ extern double (*p_cblas_dzasum)(int, const std::complex<double> *, int);
 extern int (*p_cblas_icamax)(int, const std::complex<float> *, int);
 extern int (*p_cblas_izamax)(int, const std::complex<double> *, int);
 
-//Level 2
+// Level 2
 
 extern void (*p_cblas_sgemv)(const CBLAS_ORDER Order,
                              const CBLAS_TRANSPOSE Trans, std::int64_t m,
@@ -1077,7 +1053,7 @@ extern void (*p_cblas_dspr2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              const double *X, std::int64_t incX,
                              const double *Y, std::int64_t incY, double *A);
 
-//Level 3
+// Level 3
 
 extern void (*p_cblas_sgemm)(const CBLAS_ORDER Order,
                              const CBLAS_TRANSPOSE TransA,
@@ -1261,7 +1237,7 @@ extern hipError_t (*p_hipMemcpy)(void *, const void *, size_t, hipMemcpyKind);
 extern rocblas_status (*p_rocblas_create_handle)(rocblas_handle *handle);
 extern rocblas_status (*p_rocblas_destroy_handle)(rocblas_handle handle);
 
-//Level 1
+// Level 1
 
 extern rocblas_status (*p_rocblas_isamax)(rocblas_handle, rocblas_int,
                                           const float *, rocblas_int,
@@ -1400,7 +1376,7 @@ extern rocblas_status (*p_rocblas_zswap)(rocblas_handle, rocblas_int,
                                          rocblas_double_complex *, rocblas_int,
                                          rocblas_double_complex *, rocblas_int);
 
-//Level 2
+// Level 2
 
 extern rocblas_status (*p_rocblas_sgemv)(rocblas_handle handle,
                                          rocblas_operation trans,
@@ -1875,7 +1851,7 @@ extern rocblas_status (*p_rocblas_dtrsm)(rocblas_handle, rocblas_side,
                                          const double *, rocblas_int, double *,
                                          rocblas_int);
 
-//Level 3
+// Level 3
 
 extern rocblas_status (*p_rocblas_cgemm)(
     rocblas_handle, rocblas_operation, rocblas_operation, rocblas_int,
@@ -1974,5 +1950,5 @@ bool loadCudaAndCublas();
 bool loadOpenBlas();
 bool loadHipAndRocblas();
 
-}
-}
+} // namespace dyn
+} // namespace clap

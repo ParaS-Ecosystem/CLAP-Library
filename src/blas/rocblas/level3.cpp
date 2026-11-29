@@ -94,11 +94,13 @@ void RocBlasBackend::gemm(Layout layout, Transpose transA, Transpose transB,
                           const std::complex<float> *beta,
                           std::complex<float> *C, int ldc) {
 
-  const size_t sizeA = static_cast<size_t>(lda) *
-                       static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
+  const size_t sizeA =
+      static_cast<size_t>(lda) *
+      static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
 
-  const size_t sizeB = static_cast<size_t>(ldb) *
-                       static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
+  const size_t sizeB =
+      static_cast<size_t>(ldb) *
+      static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
 
   const size_t sizeC = static_cast<size_t>(ldc) * static_cast<size_t>(n);
 
@@ -143,11 +145,13 @@ void RocBlasBackend::gemm(Layout layout, Transpose transA, Transpose transB,
                           const std::complex<double> *beta,
                           std::complex<double> *C, int ldc) {
 
-  const size_t sizeA = static_cast<size_t>(lda) *
-                       static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
+  const size_t sizeA =
+      static_cast<size_t>(lda) *
+      static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
 
-  const size_t sizeB = static_cast<size_t>(ldb) *
-                       static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
+  const size_t sizeB =
+      static_cast<size_t>(ldb) *
+      static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
 
   const size_t sizeC = static_cast<size_t>(ldc) * static_cast<size_t>(n);
 
@@ -1059,5 +1063,4 @@ void RocBlasBackend::her2k(Layout layout, Uplo uplo, Transpose trans, int n,
   clap_hipFree(d_C);
 }
 
-}
-
+} // namespace clap

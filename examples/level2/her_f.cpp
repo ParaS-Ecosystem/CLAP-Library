@@ -17,14 +17,18 @@ int main() {
 
   int lda = n;
   const float alpha = 2.0f;
-  std::complex<float> *X = (std::complex<float> *)malloc(n * sizeof(std::complex<float>));
-  std::complex<float> *A = (std::complex<float> *)malloc(lda * n * sizeof(std::complex<float>));
+  std::complex<float> *X =
+      (std::complex<float> *)malloc(n * sizeof(std::complex<float>));
+  std::complex<float> *A =
+      (std::complex<float> *)malloc(lda * n * sizeof(std::complex<float>));
   if (X == NULL || A == NULL) {
     printf("malloc failed\n");
     return 1;
   }
-  for (int i = 0; i < n; i++) X[i] = std::complex<float>((rand() % 10) + 1, rand() % 5);
-  for (int i = 0; i < lda * n; i++) A[i] = std::complex<float>((rand() % 10) + 1, 0.0f);
+  for (int i = 0; i < n; i++)
+    X[i] = std::complex<float>((rand() % 10) + 1, rand() % 5);
+  for (int i = 0; i < lda * n; i++)
+    A[i] = std::complex<float>((rand() % 10) + 1, 0.0f);
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
@@ -34,13 +38,15 @@ int main() {
   printf("\nAfter HER:\n");
   for (int j = 0; j < n; j++) {
     for (int i = 0; i < n; i++) {
-      printf("A[%d][%d] = (%f, %f)\n", i, j, A[j * lda + i].real(), A[j * lda + i].imag());
+      printf("A[%d][%d] = (%f, %f)\n", i, j, A[j * lda + i].real(),
+             A[j * lda + i].imag());
     }
   }
 
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(X); free(A);
+  free(X);
+  free(A);
   return 0;
 }

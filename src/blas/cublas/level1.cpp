@@ -21,24 +21,19 @@
 namespace clap {
 
 class ScopedCublasPointerMode {
- public:
-  explicit ScopedCublasPointerMode(cublasHandle_t handle)
-      : handle_(handle) {
+public:
+  explicit ScopedCublasPointerMode(cublasHandle_t handle) : handle_(handle) {
 
-    cublasStatus_t status =
-        clap_cublasGetPointerMode(handle_, &old_mode_);
+    cublasStatus_t status = clap_cublasGetPointerMode(handle_, &old_mode_);
 
     if (status != CUBLAS_STATUS_SUCCESS) {
-      throw std::runtime_error(
-          "Failed to get cuBLAS pointer mode");
+      throw std::runtime_error("Failed to get cuBLAS pointer mode");
     }
 
-    status = clap_cublasSetPointerMode(
-        handle_, CUBLAS_POINTER_MODE_DEVICE);
+    status = clap_cublasSetPointerMode(handle_, CUBLAS_POINTER_MODE_DEVICE);
 
     if (status != CUBLAS_STATUS_SUCCESS) {
-      throw std::runtime_error(
-          "Failed to set cuBLAS device pointer mode");
+      throw std::runtime_error("Failed to set cuBLAS device pointer mode");
     }
 
     active_ = true;
@@ -51,15 +46,13 @@ class ScopedCublasPointerMode {
   }
 
   ScopedCublasPointerMode(const ScopedCublasPointerMode &) = delete;
-  ScopedCublasPointerMode &operator=(
-      const ScopedCublasPointerMode &) = delete;
+  ScopedCublasPointerMode &operator=(const ScopedCublasPointerMode &) = delete;
 
- private:
+private:
   cublasHandle_t handle_;
   cublasPointerMode_t old_mode_{};
   bool active_ = false;
 };
-
 
 // Float COPY
 void CuBlasBackend::copy(int n, const float *x, int incx, float *y, int incy) {
@@ -870,9 +863,7 @@ void CuBlasBackend::scal(int n, const double alpha, std::complex<double> *x,
   clap_cudaMemcpy(dx, reinterpret_cast<const cuDoubleComplex *>(x),
                   sizeX * sizeof(cuDoubleComplex), cudaMemcpyHostToDevice);
 
-  clap_cublasZdscal(handle, (int)n,
-                    &alpha,
-                    dx, (int)incx);
+  clap_cublasZdscal(handle, (int)n, &alpha, dx, (int)incx);
 
   clap_cudaDeviceSynchronize();
   clap_cudaMemcpy(reinterpret_cast<cuDoubleComplex *>(x), dx,
@@ -941,5 +932,4 @@ void CuBlasBackend::swap(int n, std::complex<double> *x, int incx,
   clap_cudaFree(dy);
 }
 
-}
-
+} // namespace clap

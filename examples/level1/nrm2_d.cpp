@@ -4,17 +4,17 @@
 using namespace clap;
 
 int main() {
-    int n = 4;
+  int n = 4;
 
-    double x[] = {1.0, 2.0, 3.0, 4.0};
+  double x[] = {1.0, 2.0, 3.0, 4.0};
 
-    int incx = 1;
+  int incx = 1;
 
-    auto backend = clap::BlasFactory::create();
+  auto backend = clap::BlasFactory::create();
 
-    double result = backend->nrm2(n, x, incx);
+  double result = backend->nrm2(n, x, incx);
 
-    printf("NRM2 result = %lf\n", result);
+  printf("NRM2 result = %lf\n", result);
 
-    return 0;
+  return 0;
 }

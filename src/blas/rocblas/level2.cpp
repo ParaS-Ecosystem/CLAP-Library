@@ -15,7 +15,6 @@
 // along with this library. If not, see <https://www.gnu.org/licenses/>.
 // -----------------------------------------------------------------------------
 
-
 #include "clap/blas/rocblas/rocblas_backend.hpp"
 #include "clap/blas/rocblas/rocblas_utils.hpp"
 namespace clap {
@@ -2165,5 +2164,4 @@ void RocBlasBackend::spr2(Layout layout, Uplo uplo, int n, const double alpha,
   clap_hipFree(d_Ap);
 }
 
-}
-
+} // namespace clap

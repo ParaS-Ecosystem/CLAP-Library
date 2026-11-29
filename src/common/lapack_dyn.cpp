@@ -412,11 +412,22 @@ cusolverStatus_t (*p_cusolverDnZZgels_bufferSize)(cusolverDnHandle_t, int, int,
                                                   cuDoubleComplex *, int,
                                                   void *, size_t *) = nullptr;
 
-cusolverStatus_t (*p_cusolverDnSSgels)(cusolverDnHandle_t, int, int, int, float *, int, float *, int, float *, int, void *, size_t, int *, int *) = nullptr;
-cusolverStatus_t (*p_cusolverDnDDgels)(cusolverDnHandle_t, int, int, int, double *, int, double *, int, double *, int, void *, size_t, int *, int *) = nullptr;
-cusolverStatus_t (*p_cusolverDnCCgels)(cusolverDnHandle_t, int, int, int, cuComplex *, int, cuComplex *, int, cuComplex *, int, void *, size_t, int *, int *) = nullptr;
-cusolverStatus_t (*p_cusolverDnZZgels)(cusolverDnHandle_t, int, int, int, cuDoubleComplex *, int, cuDoubleComplex *, int, cuDoubleComplex *, int, void *, size_t, int *, int *) = nullptr;
-
+cusolverStatus_t (*p_cusolverDnSSgels)(cusolverDnHandle_t, int, int, int,
+                                       float *, int, float *, int, float *, int,
+                                       void *, size_t, int *, int *) = nullptr;
+cusolverStatus_t (*p_cusolverDnDDgels)(cusolverDnHandle_t, int, int, int,
+                                       double *, int, double *, int, double *,
+                                       int, void *, size_t, int *,
+                                       int *) = nullptr;
+cusolverStatus_t (*p_cusolverDnCCgels)(cusolverDnHandle_t, int, int, int,
+                                       cuComplex *, int, cuComplex *, int,
+                                       cuComplex *, int, void *, size_t, int *,
+                                       int *) = nullptr;
+cusolverStatus_t (*p_cusolverDnZZgels)(cusolverDnHandle_t, int, int, int,
+                                       cuDoubleComplex *, int,
+                                       cuDoubleComplex *, int,
+                                       cuDoubleComplex *, int, void *, size_t,
+                                       int *, int *) = nullptr;
 
 int (*p_rocsolver_sgetrf)(rocsolver_handle, rocblas_int, rocblas_int, float *,
                           rocblas_int, rocblas_int *, rocblas_int *) = nullptr;

@@ -20,14 +20,14 @@
 namespace clap {
 
 // Float COPY
-void OpenBlasBackend::copy(int n, const float *x, int incx,
-                                            float *y, int incy) {
+void OpenBlasBackend::copy(int n, const float *x, int incx, float *y,
+                           int incy) {
   clap_cblas_scopy(n, x, incx, y, incy);
 }
 
 // Double COPY
-void OpenBlasBackend::copy(int n, const double *x, int incx,
-                                            double *y, int incy) {
+void OpenBlasBackend::copy(int n, const double *x, int incx, double *y,
+                           int incy) {
   clap_cblas_dcopy(n, x, incx, y, incy);
 }
 
@@ -271,5 +271,4 @@ int OpenBlasBackend::iamax(int n, const std::complex<double> *X, int incX) {
   return (clap_cblas_izamax((int)n, X, (int)incX));
 }
 
-}
-
+} // namespace clap

@@ -378,5 +378,4 @@ void OpenBlasBackend::her2k(Layout layout, Uplo uplo, Transpose trans, int n,
                     B, (int)ldb, beta, C, (int)ldc);
 }
 
-}
-
+} // namespace clap

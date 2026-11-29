@@ -23,35 +23,41 @@
 namespace clap::abi {
 
 using cudaError_t = int;
-using cudaStream_t = void*;
-enum cudaMemcpyKind : int { cudaMemcpyHostToDevice = 1, cudaMemcpyDeviceToHost = 2 };
+using cudaStream_t = void *;
+enum cudaMemcpyKind : int {
+  cudaMemcpyHostToDevice = 1,
+  cudaMemcpyDeviceToHost = 2
+};
 
 using CUresult = int;
-using CUmodule = void*;
-using CUfunction = void*;
-using CUstream = void*;
+using CUmodule = void *;
+using CUfunction = void *;
+using CUstream = void *;
 using nvrtcResult = int;
-using nvrtcProgram = void*;
+using nvrtcProgram = void *;
 constexpr int CUDA_SUCCESS = 0;
 constexpr int NVRTC_SUCCESS = 0;
 
 using hipError_t = int;
-using hipStream_t = void*;
-enum hipMemcpyKind : int { hipMemcpyHostToDevice = 1, hipMemcpyDeviceToHost = 2 };
+using hipStream_t = void *;
+enum hipMemcpyKind : int {
+  hipMemcpyHostToDevice = 1,
+  hipMemcpyDeviceToHost = 2
+};
 
 using cudnnStatus_t = int;
-using cudnnHandle_t = void*;
-using cudnnTensorDescriptor_t = void*;
-using cudnnFilterDescriptor_t = void*;
-using cudnnConvolutionDescriptor_t = void*;
-using cudnnActivationDescriptor_t = void*;
-using cudnnPoolingDescriptor_t = void*;
-using cudnnLRNDescriptor_t = void*;
+using cudnnHandle_t = void *;
+using cudnnTensorDescriptor_t = void *;
+using cudnnFilterDescriptor_t = void *;
+using cudnnConvolutionDescriptor_t = void *;
+using cudnnActivationDescriptor_t = void *;
+using cudnnPoolingDescriptor_t = void *;
+using cudnnLRNDescriptor_t = void *;
 using cudnnLRNMode_t = int;
-using cudnnOpTensorDescriptor_t = void*;
-using cudnnReduceTensorDescriptor_t = void*;
-using cudnnDropoutDescriptor_t = void*;
-using cudnnBackendDescriptor_t = void*;
+using cudnnOpTensorDescriptor_t = void *;
+using cudnnReduceTensorDescriptor_t = void *;
+using cudnnDropoutDescriptor_t = void *;
+using cudnnBackendDescriptor_t = void *;
 using cudnnDataType_t = int;
 using cudnnTensorFormat_t = int;
 using cudnnConvolutionMode_t = int;
@@ -213,14 +219,14 @@ constexpr int CUDNN_HEUR_MODE_FALLBACK = 2;
 constexpr int CUDNN_HEUR_MODE_A = 3;
 
 using miopenStatus_t = int;
-using miopenHandle_t = void*;
-using miopenTensorDescriptor_t = void*;
-using miopenConvolutionDescriptor_t = void*;
-using miopenActivationDescriptor_t = void*;
-using miopenPoolingDescriptor_t = void*;
-using miopenDropoutDescriptor_t = void*;
-using miopenLRNDescriptor_t = void*;
-using miopenReduceTensorDescriptor_t = void*;
+using miopenHandle_t = void *;
+using miopenTensorDescriptor_t = void *;
+using miopenConvolutionDescriptor_t = void *;
+using miopenActivationDescriptor_t = void *;
+using miopenPoolingDescriptor_t = void *;
+using miopenDropoutDescriptor_t = void *;
+using miopenLRNDescriptor_t = void *;
+using miopenReduceTensorDescriptor_t = void *;
 using miopenNormMode_t = int;
 using miopenDataType_t = int;
 using miopenConvolutionMode_t = int;
@@ -239,21 +245,21 @@ using miopenConvFwdAlgorithm_t = int;
 using miopenConvBwdDataAlgorithm_t = int;
 using miopenConvBwdWeightsAlgorithm_t = int;
 struct miopenConvAlgoPerf_t {
-    int algo;
-    float time;
-    std::size_t memory;
+  int algo;
+  float time;
+  std::size_t memory;
 };
-using miopenMhaDescriptor_t = void*;
-using miopenProblem_t = void*;
-using miopenFindOptions_t = void*;
-using miopenSolution_t = void*;
+using miopenMhaDescriptor_t = void *;
+using miopenProblem_t = void *;
+using miopenFindOptions_t = void *;
+using miopenSolution_t = void *;
 using miopenProblemDirection_t = int;
 using miopenTensorArgumentId_t = int;
 
 struct miopenTensorArgument_t {
-    miopenTensorArgumentId_t id;
-    miopenTensorDescriptor_t* descriptor;
-    void* buffer;
+  miopenTensorArgumentId_t id;
+  miopenTensorDescriptor_t *descriptor;
+  void *buffer;
 };
 
 constexpr int miopenStatusSuccess = 0;
@@ -320,25 +326,28 @@ constexpr int miopenTensorMhaZInv = 20;
 
 using dnnl_status_t = int;
 using dnnl_dim_t = std::int64_t;
-using dnnl_engine_t = void*;
-using dnnl_stream_t = void*;
-using dnnl_memory_desc_t = void*;
-using const_dnnl_memory_desc_t = const void*;
-using dnnl_memory_t = void*;
-using dnnl_primitive_desc_t = void*;
-using const_dnnl_primitive_desc_t = const void*;
-using dnnl_primitive_t = void*;
-using const_dnnl_primitive_t = const void*;
+using dnnl_engine_t = void *;
+using dnnl_stream_t = void *;
+using dnnl_memory_desc_t = void *;
+using const_dnnl_memory_desc_t = const void *;
+using dnnl_memory_t = void *;
+using dnnl_primitive_desc_t = void *;
+using const_dnnl_primitive_desc_t = const void *;
+using dnnl_primitive_t = void *;
+using const_dnnl_primitive_t = const void *;
 using dnnl_engine_kind_t = int;
 using dnnl_data_type_t = int;
 using dnnl_format_tag_t = int;
 using dnnl_prop_kind_t = int;
 using dnnl_alg_kind_t = int;
-using dnnl_primitive_attr_t = void*;
-using const_dnnl_primitive_attr_t = const void*;
-using dnnl_post_ops_t = void*;
+using dnnl_primitive_attr_t = void *;
+using const_dnnl_primitive_attr_t = const void *;
+using dnnl_post_ops_t = void *;
 
-struct dnnl_exec_arg_t { int arg; dnnl_memory_t memory; };
+struct dnnl_exec_arg_t {
+  int arg;
+  dnnl_memory_t memory;
+};
 
 constexpr int dnnl_success = 0;
 constexpr int dnnl_unimplemented = 3;
@@ -408,15 +417,15 @@ constexpr int DNNL_ARG_DIFF_SHIFT = 256;
 constexpr int DNNL_ARG_BIAS = 41;
 constexpr int dnnl_query_workspace_md = 135;
 
-using dnnl_graph_op_t = void*;
-using dnnl_graph_graph_t = void*;
-using const_dnnl_graph_graph_t = const void*;
-using dnnl_graph_partition_t = void*;
-using const_dnnl_graph_partition_t = const void*;
-using dnnl_graph_compiled_partition_t = void*;
-using const_dnnl_graph_compiled_partition_t = const void*;
-using dnnl_graph_tensor_t = void*;
-using const_dnnl_graph_tensor_t = const void*;
+using dnnl_graph_op_t = void *;
+using dnnl_graph_graph_t = void *;
+using const_dnnl_graph_graph_t = const void *;
+using dnnl_graph_partition_t = void *;
+using const_dnnl_graph_partition_t = const void *;
+using dnnl_graph_compiled_partition_t = void *;
+using const_dnnl_graph_compiled_partition_t = const void *;
+using dnnl_graph_tensor_t = void *;
+using const_dnnl_graph_tensor_t = const void *;
 using dnnl_graph_op_kind_t = int;
 using dnnl_graph_op_attr_t = int;
 using dnnl_graph_layout_type_t = int;
@@ -426,16 +435,16 @@ using dnnl_graph_partition_policy_t = int;
 constexpr int DNNL_MAX_NDIMS = 12;
 
 struct dnnl_graph_logical_tensor_t {
-    std::size_t id;
-    int ndims;
-    dnnl_dim_t dims[DNNL_MAX_NDIMS];
-    dnnl_data_type_t data_type;
-    dnnl_graph_tensor_property_t property;
-    dnnl_graph_layout_type_t layout_type;
-    union {
-        dnnl_dim_t strides[DNNL_MAX_NDIMS];
-        std::size_t layout_id;
-    } layout;
+  std::size_t id;
+  int ndims;
+  dnnl_dim_t dims[DNNL_MAX_NDIMS];
+  dnnl_data_type_t data_type;
+  dnnl_graph_tensor_property_t property;
+  dnnl_graph_layout_type_t layout_type;
+  union {
+    dnnl_dim_t strides[DNNL_MAX_NDIMS];
+    std::size_t layout_id;
+  } layout;
 };
 
 constexpr int dnnl_graph_op_add = 0x2;
@@ -452,4 +461,4 @@ constexpr int dnnl_graph_layout_type_strided = 2;
 constexpr int dnnl_graph_tensor_property_variable = 1;
 constexpr int dnnl_graph_partition_policy_fusion = 1;
 
-}
+} // namespace clap::abi

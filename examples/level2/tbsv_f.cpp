@@ -29,11 +29,13 @@ int main() {
     }
     A[j * lda + k] += 20.0f;
   }
-  for (int i = 0; i < n; i++) X[i] = (float)((rand() % 10) + 1);
+  for (int i = 0; i < n; i++)
+    X[i] = (float)((rand() % 10) + 1);
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
-  backend->tbsv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, Diag::NonUnit, n, k, A, lda, X, 1);
+  backend->tbsv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans,
+                Diag::NonUnit, n, k, A, lda, X, 1);
   auto stop = high_resolution_clock::now();
 
   printf("\nAfter TBSV:\n");
@@ -44,6 +46,7 @@ int main() {
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(A); free(X);
+  free(A);
+  free(X);
   return 0;
 }

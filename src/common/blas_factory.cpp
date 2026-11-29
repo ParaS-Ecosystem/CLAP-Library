@@ -69,4 +69,4 @@ std::unique_ptr<IBlasBackend> BlasFactory::create(BackendType default_backend) {
   throw std::invalid_argument("Unsupported backend requested.");
 }
 
-}
+} // namespace clap

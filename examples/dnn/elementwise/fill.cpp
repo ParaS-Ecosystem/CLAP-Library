@@ -15,7 +15,6 @@
 // along with this library. If not, see <https://www.gnu.org/licenses/>.
 // -----------------------------------------------------------------------------
 
-
 #include <dnn.hh>
 #include "clap/examples/dnn_example_device.hh"
 
@@ -23,24 +22,26 @@
 #include <vector>
 
 int main() {
-    auto backend = clap::createDnnBackend();
-    clap_example::Device device(*backend);
+  auto backend = clap::createDnnBackend();
+  clap_example::Device device(*backend);
 
-    clap::TensorDesc d(clap::DataType::Float32, {2, 3, 4});
+  clap::TensorDesc d(clap::DataType::Float32, {2, 3, 4});
 
-    const auto support = backend->supports(
-        clap::DnnCapabilityQuery::forOperation(clap::DnnOperation::TensorFill, d),
-        device.ctx);
-    std::cout << "Backend: " << backend->name() << "\n";
-    std::cout << "TensorFill supported: " << (support ? "yes" : "no") << " " << support.reason << "\n";
-    if (!support)
-        return 0;
+  const auto support = backend->supports(
+      clap::DnnCapabilityQuery::forOperation(clap::DnnOperation::TensorFill, d),
+      device.ctx);
+  std::cout << "Backend: " << backend->name() << "\n";
+  std::cout << "TensorFill supported: " << (support ? "yes" : "no") << " "
+            << support.reason << "\n";
+  if (!support)
+    return 0;
 
-    void* d_y = device.allocate(d.bytes());
-    backend->tensorFill(d, d_y, 0.5f, device.ctx);
+  void *d_y = device.allocate(d.bytes());
+  backend->tensorFill(d, d_y, 0.5f, device.ctx);
 
-    const auto y = device.downloadVector<float>(d_y, d.elements());
-    std::cout << "filled: ";
-    for (float v : y) std::cout << v << ' ';
-    std::cout << '\n';
+  const auto y = device.downloadVector<float>(d_y, d.elements());
+  std::cout << "filled: ";
+  for (float v : y)
+    std::cout << v << ' ';
+  std::cout << '\n';
 }

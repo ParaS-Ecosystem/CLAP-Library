@@ -40,4 +40,4 @@ static CBLAS_DIAG to_cblas_diag(Diag d) {
 inline CBLAS_SIDE to_cblas_side(Side s) {
   return (s == Side::Left) ? CblasLeft : CblasRight;
 }
-}
+} // namespace clap

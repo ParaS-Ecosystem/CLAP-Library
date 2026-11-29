@@ -23,8 +23,12 @@ int main() {
     printf("malloc failed\n");
     return 1;
   }
-  for (int i = 0; i < n; i++) { X[i] = (float)((rand() % 10) + 1); Y[i] = (float)((rand() % 10) + 1); }
-  for (int i = 0; i < apsize; i++) Ap[i] = (float)((rand() % 10) + 1);
+  for (int i = 0; i < n; i++) {
+    X[i] = (float)((rand() % 10) + 1);
+    Y[i] = (float)((rand() % 10) + 1);
+  }
+  for (int i = 0; i < apsize; i++)
+    Ap[i] = (float)((rand() % 10) + 1);
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
@@ -39,6 +43,8 @@ int main() {
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(X); free(Y); free(Ap);
+  free(X);
+  free(Y);
+  free(Ap);
   return 0;
 }

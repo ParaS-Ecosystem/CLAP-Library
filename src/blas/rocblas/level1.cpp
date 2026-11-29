@@ -954,5 +954,4 @@ void RocBlasBackend::swap(int n, std::complex<double> *x, int incx,
   clap_hipFree(d_y);
 }
 
-}
-
+} // namespace clap

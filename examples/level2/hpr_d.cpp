@@ -17,14 +17,18 @@ int main() {
 
   const double alpha = 2.0;
   int apsize = n * (n + 1) / 2;
-  std::complex<double> *X = (std::complex<double> *)malloc(n * sizeof(std::complex<double>));
-  std::complex<double> *AP = (std::complex<double> *)malloc(apsize * sizeof(std::complex<double>));
+  std::complex<double> *X =
+      (std::complex<double> *)malloc(n * sizeof(std::complex<double>));
+  std::complex<double> *AP =
+      (std::complex<double> *)malloc(apsize * sizeof(std::complex<double>));
   if (X == NULL || AP == NULL) {
     printf("malloc failed\n");
     return 1;
   }
-  for (int i = 0; i < n; i++) X[i] = std::complex<double>((rand() % 10) + 1, rand() % 5);
-  for (int i = 0; i < apsize; i++) AP[i] = std::complex<double>((rand() % 10) + 1, 0.0);
+  for (int i = 0; i < n; i++)
+    X[i] = std::complex<double>((rand() % 10) + 1, rand() % 5);
+  for (int i = 0; i < apsize; i++)
+    AP[i] = std::complex<double>((rand() % 10) + 1, 0.0);
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
@@ -39,6 +43,7 @@ int main() {
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(X); free(AP);
+  free(X);
+  free(AP);
   return 0;
 }

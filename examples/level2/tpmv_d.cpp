@@ -21,12 +21,15 @@ int main() {
     printf("malloc failed\n");
     return 1;
   }
-  for (int i = 0; i < apsize; i++) Ap[i] = (double)((rand() % 10) + 1);
-  for (int i = 0; i < n; i++) X[i] = (double)((rand() % 10) + 1);
+  for (int i = 0; i < apsize; i++)
+    Ap[i] = (double)((rand() % 10) + 1);
+  for (int i = 0; i < n; i++)
+    X[i] = (double)((rand() % 10) + 1);
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
-  backend->tpmv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, Diag::NonUnit, n, Ap, X, 1);
+  backend->tpmv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans,
+                Diag::NonUnit, n, Ap, X, 1);
   auto stop = high_resolution_clock::now();
 
   printf("\nAfter TPMV:\n");
@@ -37,6 +40,7 @@ int main() {
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(Ap); free(X);
+  free(Ap);
+  free(X);
   return 0;
 }

@@ -26,15 +26,18 @@ int main() {
   for (int j = 0; j < n; j++) {
     for (int i = 0; i <= j; i++) {
       double val = (double)((rand() % 5) + 1);
-      if (i == j) val += 20.0;
+      if (i == j)
+        val += 20.0;
       Ap[idx++] = val;
     }
   }
-  for (int i = 0; i < n; i++) X[i] = (double)((rand() % 10) + 1);
+  for (int i = 0; i < n; i++)
+    X[i] = (double)((rand() % 10) + 1);
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
-  backend->tpsv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, Diag::NonUnit, n, Ap, X, 1);
+  backend->tpsv(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans,
+                Diag::NonUnit, n, Ap, X, 1);
   auto stop = high_resolution_clock::now();
 
   printf("\nAfter TPSV:\n");
@@ -45,6 +48,7 @@ int main() {
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(Ap); free(X);
+  free(Ap);
+  free(X);
   return 0;
 }

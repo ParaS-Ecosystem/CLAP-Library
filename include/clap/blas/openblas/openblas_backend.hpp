@@ -28,7 +28,7 @@ public:
 
   ~OpenBlasBackend() override = default;
 
-//Level 1
+  // Level 1
 
   void copy(int n, const float *x, int incx, float *y, int incy) override;
   void copy(int n, const double *x, int incx, double *y, int incy) override;
@@ -105,7 +105,7 @@ public:
   int iamax(int n, const std::complex<float> *X, int incX) override;
   int iamax(int n, const std::complex<double> *X, int incX) override;
 
-//Level 2
+  // Level 2
 
   void gemv(Layout layout, Transpose trans, int m, int n, const float alpha,
             const float *A, int lda, const float *x, int incx, const float beta,
@@ -311,7 +311,7 @@ public:
             const double *X, int incx, const double *Y, int incy,
             double *Ap) override;
 
-//Level 3
+  // Level 3
 
   void gemm(Layout layout, Transpose transA, Transpose transB, int m, int n,
             int k, float alpha, const float *A, int lda, const float *B,
@@ -432,4 +432,4 @@ public:
              std::complex<double> *C, int ldc) override;
 };
 
-}
+} // namespace clap

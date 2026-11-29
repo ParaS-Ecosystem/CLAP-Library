@@ -25,5 +25,4 @@ OpenBlasBackend::OpenBlasBackend() {
     throw std::runtime_error("OpenBLAS load failed");
 }
 
-}
-
+} // namespace clap

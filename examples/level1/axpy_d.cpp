@@ -35,9 +35,9 @@ int main() {
   }
 
   auto backend = clap::BlasFactory::create();
-  
+
   auto start = high_resolution_clock::now();
-  
+
   backend->axpy(n, alpha, x, 1, y, 1);
 
   auto stop = high_resolution_clock::now();

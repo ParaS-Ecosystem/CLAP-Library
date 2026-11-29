@@ -633,5 +633,4 @@ void OpenBlasBackend::spr2(Layout layout, Uplo uplo, int n, const double alpha,
                    X, (int)incX, Y, (int)incY, A);
 }
 
-}
-
+} // namespace clap

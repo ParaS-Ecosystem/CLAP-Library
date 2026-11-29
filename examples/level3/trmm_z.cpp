@@ -11,7 +11,8 @@ int main() {
   C B[4] = {C{1, 0}, C{2, 0}, C{3, 1}, C{4, -1}};
   C alpha{1, 0};
   auto b = BlasFactory::create();
-  b->trmm(Layout::ColMajor, Side::Left, Uplo::Upper, Transpose::NoTrans, Diag::NonUnit, 2, 2, &alpha, A, 2, B, 2);
+  b->trmm(Layout::ColMajor, Side::Left, Uplo::Upper, Transpose::NoTrans,
+          Diag::NonUnit, 2, 2, &alpha, A, 2, B, 2);
   std::cout << B[0] << " " << B[3] << "\n";
   return 0;
 }

@@ -15,8 +15,6 @@
 // along with this library. If not, see <https://www.gnu.org/licenses/>.
 // -----------------------------------------------------------------------------
 
-
-
 #include <dnn.hh>
 #include "clap/examples/dnn_example_device.hh"
 
@@ -24,28 +22,31 @@
 #include <vector>
 
 int main() {
-    auto backend = clap::createDnnBackend();
-    clap_example::Device device(*backend);
+  auto backend = clap::createDnnBackend();
+  clap_example::Device device(*backend);
 
-    const std::int64_t N = 1, C = 3, H = 2, W = 4;
-    clap::TensorDesc xd(clap::DataType::Float32, {N, C, H, W});
-    clap::TensorDesc yd(clap::DataType::Float32, {N, H, W, C});
+  const std::int64_t N = 1, C = 3, H = 2, W = 4;
+  clap::TensorDesc xd(clap::DataType::Float32, {N, C, H, W});
+  clap::TensorDesc yd(clap::DataType::Float32, {N, H, W, C});
 
-    const auto support = backend->supports(clap::DnnCapabilityQuery::forNchwToNhwc(xd, yd), device.ctx);
-    std::cout << "Backend: " << backend->name() << "\n";
-    std::cout << "nchwToNhwc supported: " << (support ? "yes" : "no") << " " << support.reason << "\n";
-    if (!support)
-        return 0;
+  const auto support = backend->supports(
+      clap::DnnCapabilityQuery::forNchwToNhwc(xd, yd), device.ctx);
+  std::cout << "Backend: " << backend->name() << "\n";
+  std::cout << "nchwToNhwc supported: " << (support ? "yes" : "no") << " "
+            << support.reason << "\n";
+  if (!support)
+    return 0;
 
-    std::vector<float> x(xd.elements());
-    for (std::size_t i = 0; i < x.size(); ++i)
-        x[i] = static_cast<float>(i);
-    void* d_x = device.uploadVector(x);
-    void* d_y = device.allocate(yd.bytes());
-    backend->nchwToNhwc(xd, d_x, yd, d_y, device.ctx);
+  std::vector<float> x(xd.elements());
+  for (std::size_t i = 0; i < x.size(); ++i)
+    x[i] = static_cast<float>(i);
+  void *d_x = device.uploadVector(x);
+  void *d_y = device.allocate(yd.bytes());
+  backend->nchwToNhwc(xd, d_x, yd, d_y, device.ctx);
 
-    const auto y = device.downloadVector<float>(d_y, x.size());
-    std::cout << "NHWC: ";
-    for (float v : y) std::cout << v << ' ';
-    std::cout << '\n';
+  const auto y = device.downloadVector<float>(d_y, x.size());
+  std::cout << "NHWC: ";
+  for (float v : y)
+    std::cout << v << ' ';
+  std::cout << '\n';
 }

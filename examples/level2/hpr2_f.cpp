@@ -17,15 +17,22 @@ int main() {
 
   std::complex<float> alpha(2.0f, 0.0f);
   int apsize = n * (n + 1) / 2;
-  std::complex<float> *X = (std::complex<float> *)malloc(n * sizeof(std::complex<float>));
-  std::complex<float> *Y = (std::complex<float> *)malloc(n * sizeof(std::complex<float>));
-  std::complex<float> *AP = (std::complex<float> *)malloc(apsize * sizeof(std::complex<float>));
+  std::complex<float> *X =
+      (std::complex<float> *)malloc(n * sizeof(std::complex<float>));
+  std::complex<float> *Y =
+      (std::complex<float> *)malloc(n * sizeof(std::complex<float>));
+  std::complex<float> *AP =
+      (std::complex<float> *)malloc(apsize * sizeof(std::complex<float>));
   if (X == NULL || Y == NULL || AP == NULL) {
     printf("malloc failed\n");
     return 1;
   }
-  for (int i = 0; i < n; i++) { X[i] = std::complex<float>((rand() % 10) + 1, rand() % 5); Y[i] = std::complex<float>((rand() % 10) + 1, rand() % 5); }
-  for (int i = 0; i < apsize; i++) AP[i] = std::complex<float>((rand() % 10) + 1, 0.0f);
+  for (int i = 0; i < n; i++) {
+    X[i] = std::complex<float>((rand() % 10) + 1, rand() % 5);
+    Y[i] = std::complex<float>((rand() % 10) + 1, rand() % 5);
+  }
+  for (int i = 0; i < apsize; i++)
+    AP[i] = std::complex<float>((rand() % 10) + 1, 0.0f);
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
@@ -40,6 +47,8 @@ int main() {
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(X); free(Y); free(AP);
+  free(X);
+  free(Y);
+  free(AP);
   return 0;
 }

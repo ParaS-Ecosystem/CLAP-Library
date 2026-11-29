@@ -552,11 +552,28 @@ extern cusolverStatus_t (*p_cusolverDnZZgels_bufferSize)(
     int lda, cuDoubleComplex *B, int ldb, cuDoubleComplex *X, int ldx,
     void *dwork, size_t *Lwork);
 
-extern cusolverStatus_t (*p_cusolverDnSSgels)(cusolverDnHandle_t handle, int m, int n, int nrhs, float *A, int lda, float *B, int ldb, float *X, int ldx, void *dwork, size_t Lwork, int *niter, int *devInfo);
-extern cusolverStatus_t (*p_cusolverDnDDgels)(cusolverDnHandle_t handle, int m, int n, int nrhs, double *A, int lda, double *B, int ldb, double *X, int ldx, void *dwork, size_t Lwork, int *niter, int *devInfo);
-extern cusolverStatus_t (*p_cusolverDnCCgels)(cusolverDnHandle_t handle, int m, int n, int nrhs, cuComplex *A, int lda, cuComplex *B, int ldb, cuComplex *X, int ldx, void *dwork, size_t Lwork, int *niter, int *devInfo);
-extern cusolverStatus_t (*p_cusolverDnZZgels)(cusolverDnHandle_t handle, int m, int n, int nrhs, cuDoubleComplex *A, int lda, cuDoubleComplex *B, int ldb, cuDoubleComplex *X, int ldx, void *dwork, size_t Lwork, int *niter, int *devInfo);
-
+extern cusolverStatus_t (*p_cusolverDnSSgels)(cusolverDnHandle_t handle, int m,
+                                              int n, int nrhs, float *A,
+                                              int lda, float *B, int ldb,
+                                              float *X, int ldx, void *dwork,
+                                              size_t Lwork, int *niter,
+                                              int *devInfo);
+extern cusolverStatus_t (*p_cusolverDnDDgels)(cusolverDnHandle_t handle, int m,
+                                              int n, int nrhs, double *A,
+                                              int lda, double *B, int ldb,
+                                              double *X, int ldx, void *dwork,
+                                              size_t Lwork, int *niter,
+                                              int *devInfo);
+extern cusolverStatus_t (*p_cusolverDnCCgels)(cusolverDnHandle_t handle, int m,
+                                              int n, int nrhs, cuComplex *A,
+                                              int lda, cuComplex *B, int ldb,
+                                              cuComplex *X, int ldx,
+                                              void *dwork, size_t Lwork,
+                                              int *niter, int *devInfo);
+extern cusolverStatus_t (*p_cusolverDnZZgels)(
+    cusolverDnHandle_t handle, int m, int n, int nrhs, cuDoubleComplex *A,
+    int lda, cuDoubleComplex *B, int ldb, cuDoubleComplex *X, int ldx,
+    void *dwork, size_t Lwork, int *niter, int *devInfo);
 
 extern int (*p_rocsolver_sgetrf)(rocsolver_handle handle, rocblas_int m,
                                  rocblas_int n, float *A, rocblas_int lda,

@@ -15,8 +15,6 @@
 // along with this library. If not, see <https://www.gnu.org/licenses/>.
 // -----------------------------------------------------------------------------
 
-
-
 #include <dnn.hh>
 #include "clap/examples/dnn_example_device.hh"
 
@@ -24,28 +22,31 @@
 #include <vector>
 
 int main() {
-    auto backend = clap::createDnnBackend();
-    clap_example::Device device(*backend);
+  auto backend = clap::createDnnBackend();
+  clap_example::Device device(*backend);
 
-    clap::TensorDesc d(clap::DataType::Float32, {2, 2, 2});
+  clap::TensorDesc d(clap::DataType::Float32, {2, 2, 2});
 
-    const auto support = backend->supports(
-        clap::DnnCapabilityQuery::forBinary(clap::DnnOperation::TensorSubtract, d, d, d),
-        device.ctx);
-    std::cout << "Backend: " << backend->name() << "\n";
-    std::cout << "TensorSubtract supported: " << (support ? "yes" : "no") << " " << support.reason << "\n";
-    if (!support)
-        return 0;
+  const auto support =
+      backend->supports(clap::DnnCapabilityQuery::forBinary(
+                            clap::DnnOperation::TensorSubtract, d, d, d),
+                        device.ctx);
+  std::cout << "Backend: " << backend->name() << "\n";
+  std::cout << "TensorSubtract supported: " << (support ? "yes" : "no") << " "
+            << support.reason << "\n";
+  if (!support)
+    return 0;
 
-    std::vector<float> a = {10, 20, 30, 40, 50, 60, 70, 80};
-    std::vector<float> b = {1, 2, 3, 4, 5, 6, 7, 8};
-    void* d_a = device.uploadVector(a);
-    void* d_b = device.uploadVector(b);
-    void* d_y = device.allocate(d.bytes());
-    backend->tensorSubtract(d, d_a, d, d_b, d, d_y, device.ctx);
+  std::vector<float> a = {10, 20, 30, 40, 50, 60, 70, 80};
+  std::vector<float> b = {1, 2, 3, 4, 5, 6, 7, 8};
+  void *d_a = device.uploadVector(a);
+  void *d_b = device.uploadVector(b);
+  void *d_y = device.allocate(d.bytes());
+  backend->tensorSubtract(d, d_a, d, d_b, d, d_y, device.ctx);
 
-    const auto y = device.downloadVector<float>(d_y, a.size());
-    std::cout << "a - b: ";
-    for (float v : y) std::cout << v << ' ';
-    std::cout << '\n';
+  const auto y = device.downloadVector<float>(d_y, a.size());
+  std::cout << "a - b: ";
+  for (float v : y)
+    std::cout << v << ' ';
+  std::cout << '\n';
 }

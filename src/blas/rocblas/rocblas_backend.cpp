@@ -31,4 +31,4 @@ RocBlasBackend::RocBlasBackend() {
 }
 RocBlasBackend::~RocBlasBackend() { clap_rocblas_destroy_handle(handle); }
 
-}
+} // namespace clap

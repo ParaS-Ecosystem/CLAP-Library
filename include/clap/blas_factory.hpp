@@ -25,21 +25,21 @@ namespace clap {
 enum class BackendType { CPU, CUDA, AMD };
 
 enum class BlasDataType {
-    Float16,
-    BFloat16,
-    Float32,
+  Float16,
+  BFloat16,
+  Float32,
 
-    // Integer GEMM types.
-    I8,
-    I32,
+  // Integer GEMM types.
+  I8,
+  I32,
 
-    // OCP FP8 formats.
-    Float8E4M3,
-    Float8E5M2,
+  // OCP FP8 formats.
+  Float8E4M3,
+  Float8E5M2,
 
-    // AMD CDNA 3 FNUZ FP8 formats.
-    Float8E4M3Fnuz,
-    Float8E5M2Fnuz
+  // AMD CDNA 3 FNUZ FP8 formats.
+  Float8E4M3Fnuz,
+  Float8E5M2Fnuz
 };
 
 // Compatibility name used by the GEMM element-type interface.
@@ -55,7 +55,7 @@ class IBlasBackend {
 public:
   virtual ~IBlasBackend() = default;
 
-  //Level 1
+  // Level 1
 
   virtual void copy(int n, const float *x, int incx, float *y, int incy) = 0;
   virtual void copy(int n, const double *x, int incx, double *y, int incy) = 0;
@@ -133,7 +133,7 @@ public:
   virtual int iamax(int n, const std::complex<float> *X, int incX) = 0;
   virtual int iamax(int n, const std::complex<double> *X, int incX) = 0;
 
-  //Level 2
+  // Level 2
 
   virtual void gemv(Layout layout, Transpose trans, int m, int n,
                     const float alpha, const float *A, int lda, const float *x,
@@ -323,10 +323,11 @@ public:
                     const std::complex<float> *Ap, const std::complex<float> *X,
                     int incx, const std::complex<float> *beta,
                     std::complex<float> *Y, int incy) = 0;
-  virtual void hpmv(Layout layout, Uplo uplo, int n, const std::complex<double> *alpha,
-                    const std::complex<double> *Ap, const std::complex<double> *X, int incx,
-                    const std::complex<double> *beta, std::complex<double> *Y, int incy) = 0;
- 
+  virtual void
+  hpmv(Layout layout, Uplo uplo, int n, const std::complex<double> *alpha,
+       const std::complex<double> *Ap, const std::complex<double> *X, int incx,
+       const std::complex<double> *beta, std::complex<double> *Y, int incy) = 0;
+
   virtual void spmv(Layout layout, Uplo uplo, int n, const float alpha,
                     const float *Ap, const float *x, int incX, const float beta,
                     float *y, int incY) = 0;
@@ -364,92 +365,99 @@ public:
                     const double *X, int incx, const double *Y, int incy,
                     double *Ap) = 0;
 
-  //GEMM -Device resident
+  // GEMM -Device resident
 
   virtual void gemm_device(Layout layout, Transpose transA, Transpose transB,
-                           int m, int n, int k, float alpha,
-                           const float *dA, int lda, const float *dB, int ldb,
-                           float beta, float *dC, int ldc,
-                           void *stream = nullptr) {
-    throw std::runtime_error("device GEMM unsupported by this backend");
-  }
-  
-  virtual void gemm_device(Layout layout, Transpose transA, Transpose transB,
-                           int m, int n, int k, double alpha,
-                           const double *dA, int lda, const double *dB, int ldb,
-                           double beta, double *dC, int ldc,
-                           void *stream = nullptr) {
+                           int m, int n, int k, float alpha, const float *dA,
+                           int lda, const float *dB, int ldb, float beta,
+                           float *dC, int ldc, void *stream = nullptr) {
     throw std::runtime_error("device GEMM unsupported by this backend");
   }
 
   virtual void gemm_device(Layout layout, Transpose transA, Transpose transB,
-                           int m, int n, int k, const std::complex<float> *alpha,
-                           const std::complex<float> *dA, int lda, const std::complex<float> *dB, int ldb,
-                           const std::complex<float> *beta, std::complex<float> *dC, int ldc,
-                           void *stream = nullptr) {
+                           int m, int n, int k, double alpha, const double *dA,
+                           int lda, const double *dB, int ldb, double beta,
+                           double *dC, int ldc, void *stream = nullptr) {
+    throw std::runtime_error("device GEMM unsupported by this backend");
+  }
+
+  virtual void gemm_device(
+      Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
+      const std::complex<float> *alpha, const std::complex<float> *dA, int lda,
+      const std::complex<float> *dB, int ldb, const std::complex<float> *beta,
+      std::complex<float> *dC, int ldc, void *stream = nullptr) {
     throw std::runtime_error("device GEMM unsupported by this backend");
   }
 
   virtual void gemm_device(Layout layout, Transpose transA, Transpose transB,
-                           int m, int n, int k, const std::complex<double> *alpha,
-                           const std::complex<double> *dA, int lda, const std::complex<double> *dB, int ldb,
-                           const std::complex<double> *beta, std::complex<double> *dC, int ldc,
+                           int m, int n, int k,
+                           const std::complex<double> *alpha,
+                           const std::complex<double> *dA, int lda,
+                           const std::complex<double> *dB, int ldb,
+                           const std::complex<double> *beta,
+                           std::complex<double> *dC, int ldc,
                            void *stream = nullptr) {
     throw std::runtime_error("device GEMM unsupported by this backend");
   }
 
   virtual void gemm_bf16_device(Layout layout, Transpose transA,
-                                Transpose transB, int m, int n, int k, float alpha,
-                                const void *dA, int lda, const void *dB, int ldb,
-                                float beta, void *dC, int ldc, void *stream = nullptr) {
+                                Transpose transB, int m, int n, int k,
+                                float alpha, const void *dA, int lda,
+                                const void *dB, int ldb, float beta, void *dC,
+                                int ldc, void *stream = nullptr) {
     throw std::runtime_error("BF16 device GEMM unsupported by this backend");
   }
 
-  virtual void gemm_strided_batched_bf16_device(Layout layout, Transpose transA, Transpose transB,
-                                                int m, int n, int k, float alpha, const void *dA,
-                                                int lda, long long strideA, const void *dB, int ldb,
-                                                long long strideB, float beta, void *dC, int ldc,
-                                                long long strideC, int batch_count, void *stream = nullptr){
-    throw std::runtime_error("BF16 strided-batched device GEMM unsupported by this backend");
+  virtual void gemm_strided_batched_bf16_device(
+      Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
+      float alpha, const void *dA, int lda, long long strideA, const void *dB,
+      int ldb, long long strideB, float beta, void *dC, int ldc,
+      long long strideC, int batch_count, void *stream = nullptr) {
+    throw std::runtime_error(
+        "BF16 strided-batched device GEMM unsupported by this backend");
   }
 
-  virtual void gemm_strided_batched_device(Layout layout, Transpose transA,
-                                           Transpose transB, int m, int n, int k, float alpha,
-                                           const void *dA, int lda, long long strideA,
-                                           const void *dB, int ldb, long long strideB,
-                                           float beta, void *dC, int ldc, long long strideC,
-                                           int batch_count, void *stream = nullptr) {
-    throw std::runtime_error("strided-batched device GEMM unsupported by this backend");
+  virtual void gemm_strided_batched_device(
+      Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
+      float alpha, const void *dA, int lda, long long strideA, const void *dB,
+      int ldb, long long strideB, float beta, void *dC, int ldc,
+      long long strideC, int batch_count, void *stream = nullptr) {
+    throw std::runtime_error(
+        "strided-batched device GEMM unsupported by this backend");
   }
 
-  virtual void gemm_strided_batched_device(Layout layout, Transpose transA, Transpose transB,
-                                           int m, int n, int k, double alpha, const double *dA,
-                                           int lda, long long strideA, const double *dB, int ldb,
-                                           long long strideB, double beta, double *dC, int ldc,
-                                           long long strideC, int batch_count, void *stream = nullptr) {
-    throw std::runtime_error("double strided-batched device GEMM unsupported by this backend");
+  virtual void gemm_strided_batched_device(
+      Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
+      double alpha, const double *dA, int lda, long long strideA,
+      const double *dB, int ldb, long long strideB, double beta, double *dC,
+      int ldc, long long strideC, int batch_count, void *stream = nullptr) {
+    throw std::runtime_error(
+        "double strided-batched device GEMM unsupported by this backend");
   }
 
-  virtual void gemm_strided_batched_device(Layout layout, Transpose transA, Transpose transB,
-                                           int m, int n, int k, const std::complex<float> *alpha,
-                                           const std::complex<float> *dA, int lda, long long strideA,
-                                           const std::complex<float> *dB, int ldb, long long strideB,
-                                           const std::complex<float> *beta, std::complex<float> *dC,
-                                           int ldc, long long strideC, int batch_count, void *stream = nullptr) {
-    throw std::runtime_error("complex float strided-batched device GEMM unsupported by this backend");
+  virtual void gemm_strided_batched_device(
+      Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
+      const std::complex<float> *alpha, const std::complex<float> *dA, int lda,
+      long long strideA, const std::complex<float> *dB, int ldb,
+      long long strideB, const std::complex<float> *beta,
+      std::complex<float> *dC, int ldc, long long strideC, int batch_count,
+      void *stream = nullptr) {
+    throw std::runtime_error("complex float strided-batched device GEMM "
+                             "unsupported by this backend");
   }
 
-  virtual void gemm_strided_batched_device(Layout layout, Transpose transA, Transpose transB,
-                                           int m, int n, int k, const std::complex<double> *alpha,
-                                           const std::complex<double> *dA, int lda, long long strideA,
-                                           const std::complex<double> *dB, int ldb, long long strideB,
-                                           const std::complex<double> *beta, std::complex<double> *dC,
-                                           int ldc, long long strideC, int batch_count, void *stream = nullptr) {
-    throw std::runtime_error("complex double strided-batched device GEMM unsupported by this backend");
+  virtual void gemm_strided_batched_device(
+      Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
+      const std::complex<double> *alpha, const std::complex<double> *dA,
+      int lda, long long strideA, const std::complex<double> *dB, int ldb,
+      long long strideB, const std::complex<double> *beta,
+      std::complex<double> *dC, int ldc, long long strideC, int batch_count,
+      void *stream = nullptr) {
+    throw std::runtime_error("complex double strided-batched device GEMM "
+                             "unsupported by this backend");
   }
 
-
-// Level 3
+  // Level 3
 
   virtual void gemm(Layout layout, Transpose transA, Transpose transB, int m,
                     int n, int k, float alpha, const float *A, int lda,
@@ -579,42 +587,35 @@ public:
                      const std::complex<double> *B, int ldb, double beta,
                      std::complex<double> *C, int ldc) = 0;
 
-
   // Mixed-precision strided-batched device GEMM with FP32 accumulation.
   virtual void gemm_ex_strided_batched_device(
-      Layout layout, Transpose transA, Transpose transB,
-      int m, int n, int k, float alpha,
-      const void *A, BlasDataType typeA, int lda, long long strideA,
-      const void *B, BlasDataType typeB, int ldb, long long strideB,
-      float beta,
-      void *C, BlasDataType typeC, int ldc, long long strideC,
-      int batch_count, void *stream = nullptr) {
-    throw std::runtime_error(
-        "Mixed-precision strided-batched device GEMM unsupported by this backend");
+      Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
+      float alpha, const void *A, BlasDataType typeA, int lda,
+      long long strideA, const void *B, BlasDataType typeB, int ldb,
+      long long strideB, float beta, void *C, BlasDataType typeC, int ldc,
+      long long strideC, int batch_count, void *stream = nullptr) {
+    throw std::runtime_error("Mixed-precision strided-batched device GEMM "
+                             "unsupported by this backend");
   }
 
   // Scaled FP8 device GEMM. Scale pointers reference device-resident FP32
   // per-tensor scaling factors. Return false when the backend cannot execute
   // the requested datatype/shape combination.
-  virtual bool gemm_scaled_device(
-      Layout layout, Transpose transA, Transpose transB,
-      int m, int n, int k, float alpha,
-      const void* A, BlasDataType typeA, int lda,
-      const float* scaleA,
-      const void* B, BlasDataType typeB, int ldb,
-      const float* scaleB,
-      float beta,
-      void* C, BlasDataType typeC, int ldc,
-      void* stream = nullptr) {
+  virtual bool
+  gemm_scaled_device(Layout layout, Transpose transA, Transpose transB, int m,
+                     int n, int k, float alpha, const void *A,
+                     BlasDataType typeA, int lda, const float *scaleA,
+                     const void *B, BlasDataType typeB, int ldb,
+                     const float *scaleB, float beta, void *C,
+                     BlasDataType typeC, int ldc, void *stream = nullptr) {
     return false;
   }
 };
 
 class BlasFactory {
 public:
-
   static std::unique_ptr<IBlasBackend>
   create(BackendType default_backend = BackendType::CPU);
 };
 
-}
+} // namespace clap

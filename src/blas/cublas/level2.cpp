@@ -2199,5 +2199,4 @@ void CuBlasBackend::spr2(Layout layout, Uplo uplo, int n, const double alpha,
   clap_cudaFree(d_Y);
   clap_cudaFree(d_Ap);
 }
-}
-
+} // namespace clap

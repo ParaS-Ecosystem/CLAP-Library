@@ -19,9 +19,12 @@ int main() {
   std::complex<double> alpha(2.0, 0.0);
   std::complex<double> beta(1.0, 0.0);
 
-  std::complex<double> *A = (std::complex<double> *)malloc(lda * n * sizeof(std::complex<double>));
-  std::complex<double> *X = (std::complex<double> *)malloc(n * sizeof(std::complex<double>));
-  std::complex<double> *Y = (std::complex<double> *)malloc(n * sizeof(std::complex<double>));
+  std::complex<double> *A =
+      (std::complex<double> *)malloc(lda * n * sizeof(std::complex<double>));
+  std::complex<double> *X =
+      (std::complex<double> *)malloc(n * sizeof(std::complex<double>));
+  std::complex<double> *Y =
+      (std::complex<double> *)malloc(n * sizeof(std::complex<double>));
   if (A == NULL || X == NULL || Y == NULL) {
     printf("malloc failed\n");
     return 1;
@@ -36,7 +39,8 @@ int main() {
 
   auto backend = clap::BlasFactory::create();
   auto start = high_resolution_clock::now();
-  backend->hemv(Layout::ColMajor, Uplo::Upper, n, &alpha, A, lda, X, 1, &beta, Y, 1);
+  backend->hemv(Layout::ColMajor, Uplo::Upper, n, &alpha, A, lda, X, 1, &beta,
+                Y, 1);
   auto stop = high_resolution_clock::now();
 
   printf("\nAfter HEMV:\n");
@@ -47,6 +51,8 @@ int main() {
   double total_seconds = duration<double>(stop - start).count();
   printf("Total time : %.6f s\n", total_seconds);
 
-  free(A); free(X); free(Y);
+  free(A);
+  free(X);
+  free(Y);
   return 0;
 }

@@ -17,7 +17,7 @@
 #pragma once
 #include <complex>
 
-//Cublas
+// Cublas
 
 typedef int cudaError_t;
 typedef std::complex<float> cuComplex;
@@ -80,7 +80,7 @@ typedef enum cublasPointerMode_t {
 
 typedef struct cublasContext *cublasHandle_t;
 
-//Openblas
+// Openblas
 
 typedef enum CBLAS_ORDER {
   CblasRowMajor = 101,
@@ -96,7 +96,7 @@ typedef enum CBLAS_UPLO { CblasUpper = 121, CblasLower = 122 } CBLAS_UPLO;
 typedef enum CBLAS_DIAG { CblasNonUnit = 131, CblasUnit = 132 } CBLAS_DIAG;
 typedef enum CBLAS_SIDE { CblasLeft = 141, CblasRight = 142 } CBLAS_SIDE;
 
-//Rocblas
+// Rocblas
 
 typedef int hipError_t;
 typedef int rocblas_int;

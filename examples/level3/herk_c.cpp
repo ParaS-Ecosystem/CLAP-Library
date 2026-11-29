@@ -11,7 +11,8 @@ int main() {
   C Cmat[4] = {};
   float alpha = float(1), beta = float(0);
   auto b = BlasFactory::create();
-  b->herk(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, 2, 2, alpha, A, 2, beta, Cmat, 2);
+  b->herk(Layout::ColMajor, Uplo::Upper, Transpose::NoTrans, 2, 2, alpha, A, 2,
+          beta, Cmat, 2);
   std::cout << Cmat[0] << " " << Cmat[3] << "\n";
   return 0;
 }

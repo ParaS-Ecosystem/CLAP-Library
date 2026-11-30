@@ -364,6 +364,25 @@ extern abi::cudnnStatus_t (*p_cudnnCreateConvolutionDescriptor)(
 extern abi::cudnnStatus_t (*p_cudnnSetConvolution2dDescriptor)(
     abi::cudnnConvolutionDescriptor_t, int, int, int, int, int, int,
     abi::cudnnConvolutionMode_t, abi::cudnnDataType_t);
+extern abi::cudnnStatus_t (*p_cudnnSetConvolutionGroupCount)(
+    abi::cudnnConvolutionDescriptor_t, int);
+extern abi::cudnnStatus_t (*p_cudnnSetConvolutionMathType)(
+    abi::cudnnConvolutionDescriptor_t, abi::cudnnMathType_t);
+extern abi::cudnnStatus_t (*p_cudnnFindConvolutionForwardAlgorithm)(
+    abi::cudnnHandle_t, abi::cudnnTensorDescriptor_t,
+    abi::cudnnFilterDescriptor_t, abi::cudnnConvolutionDescriptor_t,
+    abi::cudnnTensorDescriptor_t, int, int *,
+    abi::cudnnConvolutionAlgoPerf_t *);
+extern abi::cudnnStatus_t (*p_cudnnFindConvolutionBackwardDataAlgorithm)(
+    abi::cudnnHandle_t, abi::cudnnFilterDescriptor_t,
+    abi::cudnnTensorDescriptor_t, abi::cudnnConvolutionDescriptor_t,
+    abi::cudnnTensorDescriptor_t, int, int *,
+    abi::cudnnConvolutionAlgoPerf_t *);
+extern abi::cudnnStatus_t (*p_cudnnFindConvolutionBackwardFilterAlgorithm)(
+    abi::cudnnHandle_t, abi::cudnnTensorDescriptor_t,
+    abi::cudnnTensorDescriptor_t, abi::cudnnConvolutionDescriptor_t,
+    abi::cudnnFilterDescriptor_t, int, int *,
+    abi::cudnnConvolutionAlgoPerf_t *);
 extern abi::cudnnStatus_t (*p_cudnnDestroyConvolutionDescriptor)(
     abi::cudnnConvolutionDescriptor_t);
 extern abi::cudnnStatus_t (*p_cudnnConvolutionForward)(
@@ -583,6 +602,8 @@ extern abi::miopenStatus_t (*p_miopenCreateConvolutionDescriptor)(
 extern abi::miopenStatus_t (*p_miopenInitConvolutionDescriptor)(
     abi::miopenConvolutionDescriptor_t, abi::miopenConvolutionMode_t, int, int,
     int, int, int, int);
+extern abi::miopenStatus_t (*p_miopenSetConvolutionGroupCount)(
+    abi::miopenConvolutionDescriptor_t, int);
 extern abi::miopenStatus_t (*p_miopenDestroyConvolutionDescriptor)(
     abi::miopenConvolutionDescriptor_t);
 extern abi::miopenStatus_t (*p_miopenConvolutionForward)(

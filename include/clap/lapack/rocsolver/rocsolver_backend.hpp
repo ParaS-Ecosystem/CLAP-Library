@@ -26,6 +26,48 @@ public:
   RocSolverBackend();
   ~RocSolverBackend() override;
 
+  BackendType backend_type() const noexcept override {
+    return BackendType::AMD;
+  }
+
+  void getrf_device(Layout layout, int m, int n, float *dA, int lda,
+                    int *d_ipiv, int *d_info, void *stream = nullptr) override;
+  void getrf_device(Layout layout, int m, int n, double *dA, int lda,
+                    int *d_ipiv, int *d_info, void *stream = nullptr) override;
+  void getrf_device(Layout layout, int m, int n, rocblas_float_complex *dA,
+                    int lda, int *d_ipiv, int *d_info,
+                    void *stream = nullptr) override;
+  void getrf_device(Layout layout, int m, int n, rocblas_double_complex *dA,
+                    int lda, int *d_ipiv, int *d_info,
+                    void *stream = nullptr) override;
+
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const float *dA, int lda, const int *d_ipiv, float *dB,
+                    int ldb, int *d_info, void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, float *dA, int lda,
+                   int *d_ipiv, float *dB, int ldb, int *d_info,
+                   void *stream = nullptr) override;
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const double *dA, int lda, const int *d_ipiv, double *dB,
+                    int ldb, int *d_info, void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, double *dA, int lda,
+                   int *d_ipiv, double *dB, int ldb, int *d_info,
+                   void *stream = nullptr) override;
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const rocblas_float_complex *dA, int lda, const int *d_ipiv,
+                    rocblas_float_complex *dB, int ldb, int *d_info,
+                    void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, rocblas_float_complex *dA,
+                   int lda, int *d_ipiv, rocblas_float_complex *dB, int ldb,
+                   int *d_info, void *stream = nullptr) override;
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const rocblas_double_complex *dA, int lda,
+                    const int *d_ipiv, rocblas_double_complex *dB, int ldb,
+                    int *d_info, void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, rocblas_double_complex *dA,
+                   int lda, int *d_ipiv, rocblas_double_complex *dB, int ldb,
+                   int *d_info, void *stream = nullptr) override;
+
   void sgetrf(Layout layout, rocblas_int m, rocblas_int n, float *A,
               rocblas_int lda, rocblas_int *ipiv, rocblas_int *info) override;
   void dgetrf(Layout layout, rocblas_int m, rocblas_int n, double *A,

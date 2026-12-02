@@ -28,6 +28,7 @@ message(STATUS "[CLAP] Runtime backend selection: -cpu / -cuda / -rocm or CLAP_B
 # -----------------------------------------------------------------------------
 
 set(CLAP_COMMON_SOURCES
+    src/common/device.cpp
     src/common/dyn_backends.cpp
     src/common/blas_factory.cpp
 
@@ -121,8 +122,11 @@ endif()
 if(BUILD_LAPACK_EXAMPLES)
     set(LAPACK_EXAMPLES
         getrf_s getrf_d getrf_c getrf_z
+        getrf_device_s getrf_device_d getrf_device_c getrf_device_z
         getrs_s getrs_d getrs_c getrs_z
         gesv_s  gesv_d  gesv_c  gesv_z
+        getrs_device_s getrs_device_d getrs_device_c getrs_device_z
+        gesv_device_s gesv_device_d gesv_device_c gesv_device_z
         getri_s getri_d getri_c getri_z
         potrf_s potrf_d potrf_c potrf_z
     )

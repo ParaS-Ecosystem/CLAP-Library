@@ -18,6 +18,7 @@
 #pragma once
 #include "clap/lapack/lapack_types.hpp"
 #include "clap/lapack_factory.hpp"
+#include <cstddef>
 
 namespace clap {
 
@@ -25,6 +26,46 @@ class CuSolverBackend : public ILapackBackend {
 public:
   CuSolverBackend();
   ~CuSolverBackend() override;
+
+  BackendType backend_type() const noexcept override {
+    return BackendType::CUDA;
+  }
+
+  void getrf_device(Layout layout, int m, int n, float *dA, int lda,
+                    int *d_ipiv, int *d_info, void *stream = nullptr) override;
+  void getrf_device(Layout layout, int m, int n, double *dA, int lda,
+                    int *d_ipiv, int *d_info, void *stream = nullptr) override;
+  void getrf_device(Layout layout, int m, int n, cuComplex *dA, int lda,
+                    int *d_ipiv, int *d_info, void *stream = nullptr) override;
+  void getrf_device(Layout layout, int m, int n, cuDoubleComplex *dA, int lda,
+                    int *d_ipiv, int *d_info, void *stream = nullptr) override;
+
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const float *dA, int lda, const int *d_ipiv, float *dB,
+                    int ldb, int *d_info, void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, float *dA, int lda,
+                   int *d_ipiv, float *dB, int ldb, int *d_info,
+                   void *stream = nullptr) override;
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const double *dA, int lda, const int *d_ipiv, double *dB,
+                    int ldb, int *d_info, void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, double *dA, int lda,
+                   int *d_ipiv, double *dB, int ldb, int *d_info,
+                   void *stream = nullptr) override;
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const cuComplex *dA, int lda, const int *d_ipiv,
+                    cuComplex *dB, int ldb, int *d_info,
+                    void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, cuComplex *dA, int lda,
+                   int *d_ipiv, cuComplex *dB, int ldb, int *d_info,
+                   void *stream = nullptr) override;
+  void getrs_device(Layout layout, Transpose trans, int n, int nrhs,
+                    const cuDoubleComplex *dA, int lda, const int *d_ipiv,
+                    cuDoubleComplex *dB, int ldb, int *d_info,
+                    void *stream = nullptr) override;
+  void gesv_device(Layout layout, int n, int nrhs, cuDoubleComplex *dA, int lda,
+                   int *d_ipiv, cuDoubleComplex *dB, int ldb, int *d_info,
+                   void *stream = nullptr) override;
 
   void sgetrf(Layout layout, int m, int n, float *A, int lda, int *ipiv,
               int *info) override;
@@ -178,6 +219,8 @@ public:
 
 private:
   cusolverDnHandle_t m_handle;
+  std::shared_ptr<void> m_getrf_workspace;
+  std::size_t m_getrf_workspace_bytes = 0;
 
   template <typename T>
   void getrf_impl(int m, int n, T *A, int lda, int *ipiv, int *info);

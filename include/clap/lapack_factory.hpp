@@ -19,6 +19,7 @@
 #include "clap/blas_factory.hpp"
 #include "clap/lapack/lapack_types.hpp"
 #include <memory>
+#include <stdexcept>
 
 namespace clap {
 
@@ -39,6 +40,93 @@ public:
   virtual void zgetrf(Layout layout, lapack_int m, lapack_int n,
                       lapack_complex_double *A, lapack_int lda,
                       lapack_int *ipiv, lapack_int *info) = 0;
+
+  virtual void getrf_device(Layout layout, lapack_int m, lapack_int n,
+                            float *dA, lapack_int lda, lapack_int *d_ipiv,
+                            lapack_int *d_info, void *stream = nullptr) {
+    throw std::runtime_error("device GETRF unsupported by this backend");
+  }
+
+  virtual void getrf_device(Layout layout, lapack_int m, lapack_int n,
+                            double *dA, lapack_int lda, lapack_int *d_ipiv,
+                            lapack_int *d_info, void *stream = nullptr) {
+    throw std::runtime_error("device GETRF unsupported by this backend");
+  }
+
+  virtual void getrf_device(Layout layout, lapack_int m, lapack_int n,
+                            lapack_complex_float *dA, lapack_int lda,
+                            lapack_int *d_ipiv, lapack_int *d_info,
+                            void *stream = nullptr) {
+    throw std::runtime_error("device GETRF unsupported by this backend");
+  }
+
+  virtual void getrf_device(Layout layout, lapack_int m, lapack_int n,
+                            lapack_complex_double *dA, lapack_int lda,
+                            lapack_int *d_ipiv, lapack_int *d_info,
+                            void *stream = nullptr) {
+    throw std::runtime_error("device GETRF unsupported by this backend");
+  }
+
+  virtual void getrs_device(Layout layout, Transpose trans, lapack_int n,
+                            lapack_int nrhs, const float *dA, lapack_int lda,
+                            const lapack_int *d_ipiv, float *dB, lapack_int ldb,
+                            lapack_int *d_info, void *stream = nullptr) {
+    throw std::runtime_error("device GETRS unsupported by this backend");
+  }
+
+  virtual void getrs_device(Layout layout, Transpose trans, lapack_int n,
+                            lapack_int nrhs, const double *dA, lapack_int lda,
+                            const lapack_int *d_ipiv, double *dB,
+                            lapack_int ldb, lapack_int *d_info,
+                            void *stream = nullptr) {
+    throw std::runtime_error("device GETRS unsupported by this backend");
+  }
+
+  virtual void getrs_device(Layout layout, Transpose trans, lapack_int n,
+                            lapack_int nrhs, const lapack_complex_float *dA,
+                            lapack_int lda, const lapack_int *d_ipiv,
+                            lapack_complex_float *dB, lapack_int ldb,
+                            lapack_int *d_info, void *stream = nullptr) {
+    throw std::runtime_error("device GETRS unsupported by this backend");
+  }
+
+  virtual void getrs_device(Layout layout, Transpose trans, lapack_int n,
+                            lapack_int nrhs, const lapack_complex_double *dA,
+                            lapack_int lda, const lapack_int *d_ipiv,
+                            lapack_complex_double *dB, lapack_int ldb,
+                            lapack_int *d_info, void *stream = nullptr) {
+    throw std::runtime_error("device GETRS unsupported by this backend");
+  }
+
+  virtual void gesv_device(Layout layout, lapack_int n, lapack_int nrhs,
+                           float *dA, lapack_int lda, lapack_int *d_ipiv,
+                           float *dB, lapack_int ldb, lapack_int *d_info,
+                           void *stream = nullptr) {
+    throw std::runtime_error("device GESV unsupported by this backend");
+  }
+
+  virtual void gesv_device(Layout layout, lapack_int n, lapack_int nrhs,
+                           double *dA, lapack_int lda, lapack_int *d_ipiv,
+                           double *dB, lapack_int ldb, lapack_int *d_info,
+                           void *stream = nullptr) {
+    throw std::runtime_error("device GESV unsupported by this backend");
+  }
+
+  virtual void gesv_device(Layout layout, lapack_int n, lapack_int nrhs,
+                           lapack_complex_float *dA, lapack_int lda,
+                           lapack_int *d_ipiv, lapack_complex_float *dB,
+                           lapack_int ldb, lapack_int *d_info,
+                           void *stream = nullptr) {
+    throw std::runtime_error("device GESV unsupported by this backend");
+  }
+
+  virtual void gesv_device(Layout layout, lapack_int n, lapack_int nrhs,
+                           lapack_complex_double *dA, lapack_int lda,
+                           lapack_int *d_ipiv, lapack_complex_double *dB,
+                           lapack_int ldb, lapack_int *d_info,
+                           void *stream = nullptr) {
+    throw std::runtime_error("device GESV unsupported by this backend");
+  }
 
   virtual void sgetrs(Layout layout, Transpose trans, lapack_int n,
                       lapack_int nrhs, const float *A, lapack_int lda,
@@ -282,6 +370,8 @@ public:
                       const lapack_complex_double *A, lapack_int lda,
                       lapack_complex_double *B, lapack_int ldb,
                       lapack_int *info) = 0;
+
+  virtual BackendType backend_type() const noexcept { return BackendType::CPU; }
 };
 
 class LapackFactory {

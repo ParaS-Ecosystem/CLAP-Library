@@ -45,8 +45,8 @@ int main() {
                        static_cast<real_t>(0.01 * ((2 * i + j) % 9 - 4)));
 
   for (size_t i = 0; i < countB; ++i)
-    B[i] =
-        T(static_cast<real_t>(1 + (i % 7)), static_cast<real_t>((i % 3) - 1));
+    B[i] = T(static_cast<real_t>(1 + (i % 7)),
+             static_cast<real_t>(static_cast<int>(i % 3) - 1));
 
   auto backend = LapackFactory::create(BackendType::CPU);
   int info = 0;
@@ -59,8 +59,8 @@ int main() {
   }
 
   for (size_t i = 0; i < countB; ++i)
-    B[i] =
-        T(static_cast<real_t>(1 + (i % 7)), static_cast<real_t>((i % 3) - 1));
+    B[i] = T(static_cast<real_t>(1 + (i % 7)),
+             static_cast<real_t>(static_cast<int>(i % 3) - 1));
   const auto solve_start = high_resolution_clock::now();
   backend->cgetrs(Layout::ColMajor, Transpose::NoTrans, n, nrhs, A.data(), lda,
                   ipiv.data(), B.data(), ldb, &info);

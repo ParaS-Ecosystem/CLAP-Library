@@ -59,6 +59,17 @@ public:
                               const ConvolutionDesc &conv_desc,
                               const TensorDesc &y_desc, float *y) = 0;
 
+  virtual void
+  convolutionTransposeBackwardData(const TensorDesc &dy_desc, const float *dy,
+                                   const TensorDesc &w_desc, const float *w,
+                                   const ConvolutionDesc &conv_desc,
+                                   const TensorDesc &dx_desc, float *dx) = 0;
+
+  virtual void convolutionTransposeBackwardWeights(
+      const TensorDesc &x_desc, const float *x, const TensorDesc &dy_desc,
+      const float *dy, const ConvolutionDesc &conv_desc,
+      const TensorDesc &dw_desc, float *dw) = 0;
+
   virtual void fusedConvolutionBiasActivation(
       const TensorDesc &x_desc, const float *x, const TensorDesc &w_desc,
       const float *w, const float *bias, const ConvolutionDesc &conv_desc,
@@ -213,6 +224,16 @@ public:
       const TensorDesc &x_desc, const void *x, const TensorDesc &w_desc,
       const void *w, const ConvolutionDesc &conv_desc, const TensorDesc &y_desc,
       void *y, const ExecutionContext &ctx) = 0;
+
+  virtual void convolutionTransposeBackwardData(
+      const TensorDesc &dy_desc, const void *dy, const TensorDesc &w_desc,
+      const void *w, const ConvolutionDesc &conv_desc,
+      const TensorDesc &dx_desc, void *dx, const ExecutionContext &ctx) = 0;
+
+  virtual void convolutionTransposeBackwardWeights(
+      const TensorDesc &x_desc, const void *x, const TensorDesc &dy_desc,
+      const void *dy, const ConvolutionDesc &conv_desc,
+      const TensorDesc &dw_desc, void *dw, const ExecutionContext &ctx) = 0;
 
   virtual void fusedConvolutionBiasActivation(
       const TensorDesc &x_desc, const void *x, const TensorDesc &w_desc,

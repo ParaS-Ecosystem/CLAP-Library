@@ -581,6 +581,32 @@ void MiOpenBackend::convolutionTransposeForward(
   Y.d2h(y);
 }
 
+void MiOpenBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const float *dy, const TensorDesc &wd,
+    const float *w, const ConvolutionDesc &c, const TensorDesc &dxd,
+    float *dx) {
+  Buf DY(bytes(dyd)), W(bytes(wd)), DX(bytes(dxd));
+  DY.h2d(dy);
+  W.h2d(w);
+  convolutionTransposeBackwardData(dyd, DY.p, wd, W.p, c, dxd, DX.p,
+                                   legacyContext());
+  syncLegacy();
+  DX.d2h(dx);
+}
+
+void MiOpenBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const float *x, const TensorDesc &dyd,
+    const float *dy, const ConvolutionDesc &c, const TensorDesc &dwd,
+    float *dw) {
+  Buf X(bytes(xd)), DY(bytes(dyd)), DW(bytes(dwd));
+  X.h2d(x);
+  DY.h2d(dy);
+  convolutionTransposeBackwardWeights(xd, X.p, dyd, DY.p, c, dwd, DW.p,
+                                      legacyContext());
+  syncLegacy();
+  DW.d2h(dw);
+}
+
 void MiOpenBackend::fusedConvolutionBiasActivation(
     const TensorDesc &xd, const float *x, const TensorDesc &wd, const float *w,
     const float *bias, const ConvolutionDesc &c, const ActivationDesc &a,
@@ -1009,6 +1035,62 @@ void MiOpenBackend::convolutionTransposeForward(
   forwardConvolution(native_->conv_algos, ctx, h.v, miopenTranspose, c, xd, Xd,
                      x, wd, Wd, w, cd, yd, Yd, y,
                      "miopenConvolutionForward(transpose)");
+}
+
+void MiOpenBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const void *dy, const TensorDesc &wd, const void *w,
+    const ConvolutionDesc &c, const TensorDesc &dxd, void *dx,
+    const ExecutionContext &ctx) {
+  requireRocm(ctx, "convolutionTransposeBackwardData");
+  dyd.require4d("convolutionTransposeBackwardData");
+  dxd.require4d("convolutionTransposeBackwardData");
+  dnn_contract::requireUngroupedConvolution(c,
+                                            "convolutionTransposeBackwardData");
+  Handle h(native_->mutex, native_->handles, ctx);
+  Tensor DYd(dyd), Wd(wd), DXd(dxd);
+  Conv cd(c);
+  dnn_contract::trace(
+      "ROCM", "convolutionTransposeBackwardData",
+      "miopenFindConvolutionForwardAlgorithm + miopenConvolutionForward");
+  forwardConvolution(native_->conv_algos, ctx, h.v, miopenConvolution, c, dyd,
+                     DYd, dy, wd, Wd, w, cd, dxd, DXd, dx,
+                     "miopenConvolutionForward(transpose backward data)");
+}
+
+void MiOpenBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const void *x, const TensorDesc &dyd, const void *dy,
+    const ConvolutionDesc &c, const TensorDesc &dwd, void *dw,
+    const ExecutionContext &ctx) {
+  requireRocm(ctx, "convolutionTransposeBackwardWeights");
+  xd.require4d("convolutionTransposeBackwardWeights");
+  dyd.require4d("convolutionTransposeBackwardWeights");
+  dnn_contract::requireUngroupedConvolution(
+      c, "convolutionTransposeBackwardWeights");
+  Handle h(native_->mutex, native_->handles, ctx);
+  Tensor Xd(xd), DYd(dyd), DWd(dwd);
+  Conv cd(c);
+  const float a = 1, b = 0;
+  dnn_contract::trace("ROCM", "convolutionTransposeBackwardWeights",
+                      "miopenFindConvolutionBackwardWeightsAlgorithm + "
+                      "miopenConvolutionBackwardWeights");
+  runConvolution(
+      native_->conv_algos, ctx,
+      convKey("bwd_weights", h.v, miopenConvolution, c, {&dyd, &xd, &dwd}),
+      "miopenConvolutionBackwardWeights(transpose)",
+      [&](std::size_t *bytes) {
+        return dnn_dyn::p_miopenConvolutionBackwardWeightsGetWorkSpaceSize(
+            h.v, Xd.v, DYd.v, cd.v, DWd.v, bytes);
+      },
+      [&](int n, int *count, miopenConvAlgoPerf_t *perf, void *ws,
+          std::size_t bytes) {
+        return dnn_dyn::p_miopenFindConvolutionBackwardWeightsAlgorithm(
+            h.v, Xd.v, x, DYd.v, dy, cd.v, DWd.v, dw, n, count, perf, ws, bytes,
+            false);
+      },
+      [&](int algo, void *ws, std::size_t bytes) {
+        return dnn_dyn::p_miopenConvolutionBackwardWeights(
+            h.v, &a, Xd.v, x, DYd.v, dy, cd.v, algo, &b, DWd.v, dw, ws, bytes);
+      });
 }
 
 void MiOpenBackend::fusedConvolutionBiasActivation(
@@ -2261,6 +2343,8 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
               : "miopenConvolution* with miopenSetConvolutionGroupCount");
 
     case DnnOperation::ConvolutionTransposeForward:
+    case DnnOperation::ConvolutionTransposeBackwardData:
+    case DnnOperation::ConvolutionTransposeBackwardWeights:
       if (query.convolution.groups != 1)
         return DnnSupport::no("grouped convolution is supported for forward, "
                               "backward data and backward weights only");

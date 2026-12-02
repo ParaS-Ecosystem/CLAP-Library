@@ -1201,6 +1201,52 @@ void CuDnnBackend::convolutionTransposeForward(
   d_y.copyToHost(y, d_y.size());
 }
 
+void CuDnnBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const float *dy, const TensorDesc &wd,
+    const float *w, const ConvolutionDesc &c, const TensorDesc &dxd,
+    float *dx) {
+  requireCuda();
+
+  DeviceBuffer d_dy(legacyBytes(dyd));
+  DeviceBuffer d_w(legacyBytes(wd));
+  DeviceBuffer d_dx(legacyBytes(dxd));
+
+  d_dy.copyFromHost(dy, d_dy.size());
+  d_w.copyFromHost(w, d_w.size());
+
+  std::cout << "[CLAP_DNN][CUDA] convolutionTransposeBackwardData -> "
+               "cudnnConvolutionForward\n";
+
+  convolutionTransposeBackwardData(dyd, d_dy.get(), wd, d_w.get(), c, dxd,
+                                   d_dx.get(), legacyContext());
+
+  synchronizeLegacy();
+  d_dx.copyToHost(dx, d_dx.size());
+}
+
+void CuDnnBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const float *x, const TensorDesc &dyd,
+    const float *dy, const ConvolutionDesc &c, const TensorDesc &dwd,
+    float *dw) {
+  requireCuda();
+
+  DeviceBuffer d_x(legacyBytes(xd));
+  DeviceBuffer d_dy(legacyBytes(dyd));
+  DeviceBuffer d_dw(legacyBytes(dwd));
+
+  d_x.copyFromHost(x, d_x.size());
+  d_dy.copyFromHost(dy, d_dy.size());
+
+  std::cout << "[CLAP_DNN][CUDA] convolutionTransposeBackwardWeights -> "
+               "cudnnConvolutionBackwardFilter\n";
+
+  convolutionTransposeBackwardWeights(xd, d_x.get(), dyd, d_dy.get(), c, dwd,
+                                      d_dw.get(), legacyContext());
+
+  synchronizeLegacy();
+  d_dw.copyToHost(dw, d_dw.size());
+}
+
 void CuDnnBackend::fusedConvolutionBiasActivation(
     const TensorDesc &xd, const float *x, const TensorDesc &wd, const float *w,
     const float *bias, const ConvolutionDesc &c, const ActivationDesc &a,
@@ -2010,14 +2056,105 @@ void CuDnnBackend::convolutionTransposeForward(
   const float alpha = 1.0f;
   const float beta = 0.0f;
 
+  const ConvAlgo algo = findConvAlgo(
+      native_->conv_algos, convAlgoKey("bwd_data", yd, wd, xd, c),
+      abi::CUDNN_CONVOLUTION_BWD_DATA_ALGO_0,
+      [&](int n, int *count, abi::cudnnConvolutionAlgoPerf_t *perf) {
+        return dnn_dyn::p_cudnnFindConvolutionBackwardDataAlgorithm(
+            handle, w_desc, x_desc, conv_desc, y_desc, n, count, perf);
+      });
+  applyConvAlgo(conv_desc, algo);
+  StreamScratch scratch(ctx);
+  void *workspace = scratch.get(algo.workspace);
+
   dnn_contract::trace("CUDA", "convolutionTransposeForward",
                       "cudnnConvolutionBackwardData");
 
   checkCudnn(dnn_dyn::p_cudnnConvolutionBackwardData(
-                 handle, &alpha, w_desc, w, x_desc, x, conv_desc,
-                 abi::CUDNN_CONVOLUTION_BWD_DATA_ALGO_0, nullptr, 0, &beta,
-                 y_desc, y),
+                 handle, &alpha, w_desc, w, x_desc, x, conv_desc, algo.algo,
+                 workspace, algo.workspace, &beta, y_desc, y),
              "cudnnConvolutionBackwardData(ConvTranspose2D)");
+}
+
+void CuDnnBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const void *dy, const TensorDesc &wd, const void *w,
+    const ConvolutionDesc &c, const TensorDesc &dxd, void *dx,
+    const ExecutionContext &ctx) {
+  requireCudaContext(ctx, "convolutionTransposeBackwardData");
+  dyd.require4d("convolutionTransposeBackwardData");
+  dxd.require4d("convolutionTransposeBackwardData");
+  dnn_contract::requireUngroupedConvolution(c,
+                                            "convolutionTransposeBackwardData");
+
+  ScopedHandle handle(native_->mutex, native_->handles, ctx);
+
+  TensorDescriptor dy_desc(dyd);
+  FilterDescriptor w_desc(wd);
+  TensorDescriptor dx_desc(dxd);
+  ConvolutionDescriptor conv_desc(c);
+
+  const float alpha = 1.0f;
+  const float beta = 0.0f;
+
+  const ConvAlgo algo = findConvAlgo(
+      native_->conv_algos, convAlgoKey("fwd", dyd, wd, dxd, c),
+      abi::CUDNN_CONVOLUTION_FWD_ALGO_IMPLICIT_GEMM,
+      [&](int n, int *count, abi::cudnnConvolutionAlgoPerf_t *perf) {
+        return dnn_dyn::p_cudnnFindConvolutionForwardAlgorithm(
+            handle, dy_desc, w_desc, conv_desc, dx_desc, n, count, perf);
+      });
+  applyConvAlgo(conv_desc, algo);
+  StreamScratch scratch(ctx);
+  void *workspace = scratch.get(algo.workspace);
+
+  dnn_contract::trace("CUDA", "convolutionTransposeBackwardData",
+                      "cudnnConvolutionForward");
+
+  checkCudnn(dnn_dyn::p_cudnnConvolutionForward(
+                 handle, &alpha, dy_desc, dy, w_desc, w, conv_desc, algo.algo,
+                 workspace, algo.workspace, &beta, dx_desc, dx),
+             "cudnnConvolutionForward(ConvTranspose2D backward data)");
+}
+
+void CuDnnBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const void *x, const TensorDesc &dyd, const void *dy,
+    const ConvolutionDesc &c, const TensorDesc &dwd, void *dw,
+    const ExecutionContext &ctx) {
+  requireCudaContext(ctx, "convolutionTransposeBackwardWeights");
+  xd.require4d("convolutionTransposeBackwardWeights");
+  dyd.require4d("convolutionTransposeBackwardWeights");
+  dnn_contract::requireUngroupedConvolution(
+      c, "convolutionTransposeBackwardWeights");
+
+  ScopedHandle handle(native_->mutex, native_->handles, ctx);
+
+  TensorDescriptor x_desc(xd);
+  TensorDescriptor dy_desc(dyd);
+  FilterDescriptor dw_desc(dwd);
+  ConvolutionDescriptor conv_desc(c);
+
+  const float alpha = 1.0f;
+  const float beta = 0.0f;
+
+  const ConvAlgo algo = findConvAlgo(
+      native_->conv_algos, convAlgoKey("bwd_filter", dyd, dwd, xd, c),
+      abi::CUDNN_CONVOLUTION_BWD_FILTER_ALGO_0,
+      [&](int n, int *count, abi::cudnnConvolutionAlgoPerf_t *perf) {
+        return dnn_dyn::p_cudnnFindConvolutionBackwardFilterAlgorithm(
+            handle, dy_desc, x_desc, conv_desc, dw_desc, n, count, perf);
+      });
+  applyConvAlgo(conv_desc, algo);
+  StreamScratch scratch(ctx);
+  void *workspace = scratch.get(algo.workspace);
+
+  dnn_contract::trace("CUDA", "convolutionTransposeBackwardWeights",
+                      "cudnnConvolutionBackwardFilter");
+
+  checkCudnn(
+      dnn_dyn::p_cudnnConvolutionBackwardFilter(
+          handle, &alpha, dy_desc, dy, x_desc, x, conv_desc, algo.algo,
+          workspace, algo.workspace, &beta, dw_desc, dw),
+      "cudnnConvolutionBackwardFilter(ConvTranspose2D backward weights)");
 }
 
 void CuDnnBackend::fusedConvolutionBiasActivation(
@@ -3412,12 +3549,22 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
               : "cudnnConvolution* with cudnnSetConvolutionGroupCount");
 
     case DnnOperation::ConvolutionTransposeForward:
+    case DnnOperation::ConvolutionTransposeBackwardData:
+    case DnnOperation::ConvolutionTransposeBackwardWeights:
       if (query.convolution.groups != 1)
         return DnnSupport::no("grouped convolution is supported for forward, "
                               "backward data and backward weights only");
       if (x.rank() != 4)
         return DnnSupport::no("convolution expects 4D NCHW tensors");
-      return DnnSupport::yes();
+      if (query.tensors.size() >= 3 && !query.tensor(1).isPacked())
+        return DnnSupport::no(
+            "cuDNN convolution filters must be packed tensors");
+      return DnnSupport::yes(
+          query.operation == DnnOperation::ConvolutionTransposeForward
+              ? "cudnnConvolutionBackwardData"
+          : query.operation == DnnOperation::ConvolutionTransposeBackwardData
+              ? "cudnnConvolutionForward"
+              : "cudnnConvolutionBackwardFilter");
 
     case DnnOperation::FusedConvolutionBiasActivation:
       if (query.convolution.groups != 1)

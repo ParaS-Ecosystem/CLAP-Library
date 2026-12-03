@@ -1059,6 +1059,63 @@ void applyConvAlgo(const ConvolutionDescriptor &conv, const ConvAlgo &algo) {
                "cudnnSetConvolutionMathType");
 }
 
+struct DropoutState {
+  abi::cudnnDropoutDescriptor_t desc = nullptr;
+  void *states = nullptr;
+  void *initial = nullptr;
+  std::size_t bytes = 0;
+  float probability = 0.0f;
+  std::uint64_t seed = 0;
+  bool ready = false;
+  bool fresh = false;
+};
+
+using DropoutCache = std::map<std::pair<int, void *>, DropoutState>;
+
+DropoutState &cachedDropout(DropoutCache &cache, abi::cudnnHandle_t handle,
+                            const ExecutionContext &ctx, const DropoutDesc &d) {
+  int device = 0;
+  checkCuda(dnn_dyn::p_cudaGetDevice(&device), "cudaGetDevice");
+  DropoutState &s = cache[{device, ctx.stream}];
+  if (!s.desc)
+    checkCudnn(dnn_dyn::p_cudnnCreateDropoutDescriptor(&s.desc),
+               "cudnnCreateDropoutDescriptor");
+  if (!s.states) {
+    std::size_t bytes = 0;
+    checkCudnn(dnn_dyn::p_cudnnDropoutGetStatesSize(handle, &bytes),
+               "cudnnDropoutGetStatesSize");
+    void *states = nullptr;
+    void *initial = nullptr;
+    checkCuda(dnn_dyn::p_cudaMalloc(&states, bytes),
+              "cudaMalloc(dropout states)");
+    const abi::cudaError_t status = dnn_dyn::p_cudaMalloc(&initial, bytes);
+    if (status != 0) {
+      dnn_dyn::p_cudaFree(states);
+      checkCuda(status, "cudaMalloc(dropout initial states)");
+    }
+    s.states = states;
+    s.initial = initial;
+    s.bytes = bytes;
+    s.ready = false;
+  }
+  if (!s.ready || s.probability != d.probability || s.seed != d.seed) {
+    s.ready = false;
+    checkCudnn(dnn_dyn::p_cudnnSetDropoutDescriptor(
+                   s.desc, handle, d.probability, s.states, s.bytes,
+                   static_cast<unsigned long long>(d.seed)),
+               "cudnnSetDropoutDescriptor");
+    checkCuda(dnn_dyn::p_cudaMemcpyAsync(s.initial, s.states, s.bytes,
+                                         abi::cudaMemcpyDeviceToDevice,
+                                         ctx.stream),
+              "cudaMemcpyAsync(save dropout states)");
+    s.probability = d.probability;
+    s.seed = d.seed;
+    s.ready = true;
+    s.fresh = true;
+  }
+  return s;
+}
+
 } // namespace
 
 struct CuDnnBackend::NativeState {
@@ -1066,9 +1123,20 @@ struct CuDnnBackend::NativeState {
   std::map<int, abi::cudnnHandle_t> handles;
   std::map<std::string, std::unique_ptr<cudnn_detail::GraphPlan>> plans;
   std::map<std::string, ConvAlgo> conv_algos;
+  DropoutCache dropouts;
 
   ~NativeState() {
     plans.clear();
+    for (auto &d : dropouts) {
+      if (d.second.desc && dnn_dyn::p_cudnnDestroyDropoutDescriptor)
+        dnn_dyn::p_cudnnDestroyDropoutDescriptor(d.second.desc);
+      if (dnn_dyn::p_cudaFree) {
+        if (d.second.states)
+          dnn_dyn::p_cudaFree(d.second.states);
+        if (d.second.initial)
+          dnn_dyn::p_cudaFree(d.second.initial);
+      }
+    }
     for (auto &h : handles) {
       if (h.second && dnn_dyn::p_cudnnDestroy)
         dnn_dyn::p_cudnnDestroy(h.second);
@@ -2825,40 +2893,24 @@ void CuDnnBackend::dropoutForward(const DropoutDesc &dropout,
   requireCudaContext(ctx, "dropoutForward");
 
   ScopedHandle handle(native_->mutex, native_->handles, ctx);
-  StreamScratch scratch(ctx);
 
   TensorDescriptor x_desc(xd);
   TensorDescriptor y_desc(yd);
 
-  abi::cudnnDropoutDescriptor_t dropout_desc = nullptr;
-  checkCudnn(dnn_dyn::p_cudnnCreateDropoutDescriptor(&dropout_desc),
-             "cudnnCreateDropoutDescriptor");
+  DropoutState &state = cachedDropout(native_->dropouts, handle, ctx, dropout);
+  if (!state.fresh)
+    checkCuda(
+        dnn_dyn::p_cudaMemcpyAsync(state.states, state.initial, state.bytes,
+                                   abi::cudaMemcpyDeviceToDevice, ctx.stream),
+        "cudaMemcpyAsync(restore dropout states)");
+  state.fresh = false;
 
-  try {
-    std::size_t states_size = 0;
-    checkCudnn(dnn_dyn::p_cudnnDropoutGetStatesSize(handle, &states_size),
-               "cudnnDropoutGetStatesSize");
+  dnn_contract::trace("CUDA", "dropoutForward", "cudnnDropoutForward");
 
-    void *states = scratch.get(states_size);
-
-    checkCudnn(dnn_dyn::p_cudnnSetDropoutDescriptor(
-                   dropout_desc, handle, dropout.probability, states,
-                   states_size, static_cast<unsigned long long>(dropout.seed)),
-               "cudnnSetDropoutDescriptor");
-
-    dnn_contract::trace("CUDA", "dropoutForward", "cudnnDropoutForward");
-
-    checkCudnn(dnn_dyn::p_cudnnDropoutForward(handle, dropout_desc, x_desc, x,
-                                              y_desc, y, reserve_space,
-                                              reserve_space_bytes),
-               "cudnnDropoutForward");
-
-    dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-  } catch (...) {
-    if (dropout_desc && dnn_dyn::p_cudnnDestroyDropoutDescriptor)
-      dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-    throw;
-  }
+  checkCudnn(dnn_dyn::p_cudnnDropoutForward(handle, state.desc, x_desc, x,
+                                            y_desc, y, reserve_space,
+                                            reserve_space_bytes),
+             "cudnnDropoutForward");
 }
 
 void CuDnnBackend::dropoutBackward(const DropoutDesc &dropout,
@@ -2874,29 +2926,14 @@ void CuDnnBackend::dropoutBackward(const DropoutDesc &dropout,
   TensorDescriptor dy_desc(dyd);
   TensorDescriptor dx_desc(dxd);
 
-  abi::cudnnDropoutDescriptor_t dropout_desc = nullptr;
-  checkCudnn(dnn_dyn::p_cudnnCreateDropoutDescriptor(&dropout_desc),
-             "cudnnCreateDropoutDescriptor");
+  DropoutState &state = cachedDropout(native_->dropouts, handle, ctx, dropout);
 
-  try {
-    checkCudnn(dnn_dyn::p_cudnnSetDropoutDescriptor(
-                   dropout_desc, handle, dropout.probability, nullptr, 0,
-                   static_cast<unsigned long long>(dropout.seed)),
-               "cudnnSetDropoutDescriptor");
+  dnn_contract::trace("CUDA", "dropoutBackward", "cudnnDropoutBackward");
 
-    dnn_contract::trace("CUDA", "dropoutBackward", "cudnnDropoutBackward");
-
-    checkCudnn(dnn_dyn::p_cudnnDropoutBackward(
-                   handle, dropout_desc, dy_desc, dy, dx_desc, dx,
-                   const_cast<void *>(reserve_space), reserve_space_bytes),
-               "cudnnDropoutBackward");
-
-    dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-  } catch (...) {
-    if (dropout_desc && dnn_dyn::p_cudnnDestroyDropoutDescriptor)
-      dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-    throw;
-  }
+  checkCudnn(dnn_dyn::p_cudnnDropoutBackward(
+                 handle, state.desc, dy_desc, dy, dx_desc, dx,
+                 const_cast<void *>(reserve_space), reserve_space_bytes),
+             "cudnnDropoutBackward");
 }
 
 void CuDnnBackend::lrnForward(const LrnDesc &lrn, const TensorDesc &xd,

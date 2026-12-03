@@ -26,7 +26,8 @@ using cudaError_t = int;
 using cudaStream_t = void *;
 enum cudaMemcpyKind : int {
   cudaMemcpyHostToDevice = 1,
-  cudaMemcpyDeviceToHost = 2
+  cudaMemcpyDeviceToHost = 2,
+  cudaMemcpyDeviceToDevice = 3
 };
 
 using CUresult = int;
@@ -42,7 +43,8 @@ using hipError_t = int;
 using hipStream_t = void *;
 enum hipMemcpyKind : int {
   hipMemcpyHostToDevice = 1,
-  hipMemcpyDeviceToHost = 2
+  hipMemcpyDeviceToHost = 2,
+  hipMemcpyDeviceToDevice = 3
 };
 
 using cudnnStatus_t = int;

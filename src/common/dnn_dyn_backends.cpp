@@ -102,6 +102,7 @@ DEF(p_cudaMemcpy);
 DEF(p_cudaDeviceSynchronize);
 DEF(p_cudaMemset);
 DEF(p_cudaGetDevice);
+DEF(p_cudaDeviceGetAttribute);
 DEF(p_cudaStreamCreate);
 DEF(p_cudaStreamDestroy);
 DEF(p_cudaStreamSynchronize);
@@ -439,6 +440,7 @@ bool loadCudaAndCudnn() {
   S0(cudaDeviceSynchronize);
   S0(cudaMemset);
   S0(cudaGetDevice);
+  S0(cudaDeviceGetAttribute);
   S0(cudaStreamCreate);
   S0(cudaStreamDestroy);
   S0(cudaStreamSynchronize);

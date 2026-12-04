@@ -1059,6 +1059,16 @@ void applyConvAlgo(const ConvolutionDescriptor &conv, const ConvAlgo &algo) {
                "cudnnSetConvolutionMathType");
 }
 
+int computeCapabilityMajor() {
+  int device = 0;
+  int major = 0;
+  checkCuda(dnn_dyn::p_cudaGetDevice(&device), "cudaGetDevice");
+  checkCuda(dnn_dyn::p_cudaDeviceGetAttribute(
+                &major, abi::cudaDevAttrComputeCapabilityMajor, device),
+            "cudaDeviceGetAttribute(compute capability)");
+  return major;
+}
+
 struct DropoutState {
   abi::cudnnDropoutDescriptor_t desc = nullptr;
   void *states = nullptr;
@@ -3530,6 +3540,9 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
     case DnnOperation::RmsNormBackward: {
       if (dnn_dyn::p_cudnnGetVersion() < 90000)
         return DnnSupport::no("RMSNorm requires cuDNN 9 or newer");
+      if (computeCapabilityMajor() < 8)
+        return DnnSupport::no("cuDNN runs RMSNorm on runtime-compiled engines, "
+                              "which need compute capability 8.0 or newer");
       dnn_contract::normalizeLastAxis(x, query.rms_norm.axis,
                                       "supports(rmsNorm)");
       dnn_contract::RowsView rows;
@@ -3544,6 +3557,9 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
     case DnnOperation::ScaledDotProductAttentionForward: {
       if (dnn_dyn::p_cudnnGetVersion() < 90000)
         return DnnSupport::no("fused SDPA requires cuDNN 9 or newer");
+      if (computeCapabilityMajor() < 8)
+        return DnnSupport::no("cuDNN fused flash attention needs compute "
+                              "capability 8.0 or newer");
       const TensorDesc *mask = query.has_mask ? &query.tensor(4) : nullptr;
       const auto shape = dnn_contract::validateAttention(
           query.attention, query.tensor(0), query.tensor(1), query.tensor(2),
@@ -3616,6 +3632,9 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
 
     case DnnOperation::DropoutForward:
     case DnnOperation::DropoutBackward:
+      if (x.type == DataType::BFloat16 && computeCapabilityMajor() < 8)
+        return DnnSupport::no("cuDNN dropout has no BFloat16 kernel below "
+                              "compute capability 8.0");
       return DnnSupport::yes("cudnnDropout* with caller-owned reserve space");
 
     case DnnOperation::TensorAdd:

@@ -2336,6 +2336,11 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
         return DnnSupport::no(
             "MIOpen stores LayerNorm statistics in the tensor datatype; "
             "Float32 statistics require Float32 tensors");
+      if (x.type != DataType::Float32)
+        return DnnSupport::yes(
+            "miopenLayerNormForward (MIOPEN_WEIGHT_BIAS), inference only: "
+            "saved_mean and saved_rstd must be null because MIOpen stores "
+            "statistics in the tensor datatype");
       return DnnSupport::yes("miopenLayerNorm* (MIOPEN_WEIGHT_BIAS)");
 
     case DnnOperation::RmsNormForward:
@@ -2352,6 +2357,11 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
         return DnnSupport::no(
             "MIOpen stores RMSNorm statistics in the tensor datatype; Float32 "
             "statistics require Float32 tensors");
+      if (x.type != DataType::Float32)
+        return DnnSupport::yes(
+            "miopenT5LayerNormForward (MIOPEN_WEIGHT_BIAS_T5), inference only: "
+            "saved_rstd must be null because MIOpen stores statistics in the "
+            "tensor datatype");
       return DnnSupport::yes("miopenT5LayerNorm* (MIOPEN_WEIGHT_BIAS_T5)");
 
     case DnnOperation::ScaledDotProductAttentionForward: {

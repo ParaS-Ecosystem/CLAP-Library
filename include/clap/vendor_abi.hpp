@@ -29,6 +29,7 @@ enum cudaMemcpyKind : int {
   cudaMemcpyDeviceToHost = 2,
   cudaMemcpyDeviceToDevice = 3
 };
+constexpr int cudaDevAttrComputeCapabilityMajor = 75;
 
 using CUresult = int;
 using CUmodule = void *;

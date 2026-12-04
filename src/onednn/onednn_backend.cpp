@@ -555,6 +555,24 @@ void OneDnnBackend::convolutionTransposeForward(
                               static_cast<void *>(y), ExecutionContext::cpu());
 }
 
+void OneDnnBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const float *dy, const TensorDesc &wd,
+    const float *w, const ConvolutionDesc &c, const TensorDesc &dxd,
+    float *dx) {
+  convolutionTransposeBackwardData(
+      dyd, static_cast<const void *>(dy), wd, static_cast<const void *>(w), c,
+      dxd, static_cast<void *>(dx), ExecutionContext::cpu());
+}
+
+void OneDnnBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const float *x, const TensorDesc &dyd,
+    const float *dy, const ConvolutionDesc &c, const TensorDesc &dwd,
+    float *dw) {
+  convolutionTransposeBackwardWeights(
+      xd, static_cast<const void *>(x), dyd, static_cast<const void *>(dy), c,
+      dwd, static_cast<void *>(dw), ExecutionContext::cpu());
+}
+
 void OneDnnBackend::fusedConvolutionBiasActivation(
     const TensorDesc &xd, const float *x, const TensorDesc &wd, const float *w,
     const float *bias, const ConvolutionDesc &c, const ActivationDesc &a,
@@ -852,7 +870,11 @@ void OneDnnBackend::convolutionTransposeForward(
     const ExecutionContext &ctx) {
   Cpu q(native_->engine, ctx);
   dnn_contract::requireUngroupedConvolution(c, "convolutionTransposeForward");
-  Md xm(xd), wm(wd), ym(yd);
+  wd.require4d("convolutionTransposeForward");
+  const auto ws = wd.effectiveStrides();
+  Md xm(xd), ym(yd);
+  Md wm(dnnlType(wd.type), {wd.dims[1], wd.dims[0], wd.dims[2], wd.dims[3]},
+        {ws[1], ws[0], ws[2], ws[3]});
   Mem X(xm, q.e, mut(x)), W(wm, q.e, mut(w)), Y(ym, q.e, y);
   ConvGeometry g(c);
 
@@ -865,6 +887,29 @@ void OneDnnBackend::convolutionTransposeForward(
   Prim p(pd);
   exec(p, q,
        {{DNNL_ARG_SRC, X.v}, {DNNL_ARG_WEIGHTS, W.v}, {DNNL_ARG_DST, Y.v}});
+}
+
+void OneDnnBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const void *dy, const TensorDesc &wd, const void *w,
+    const ConvolutionDesc &c, const TensorDesc &dxd, void *dx,
+    const ExecutionContext &ctx) {
+  Cpu q(native_->engine, ctx);
+  dnn_contract::requireUngroupedConvolution(c,
+                                            "convolutionTransposeBackwardData");
+  dnn_contract::trace("CPU", "convolutionTransposeBackwardData",
+                      "dnnl convolution forward");
+  conv_fwd(q, dyd, dy, wd, w, c, dxd, dx);
+}
+
+void OneDnnBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const void *x, const TensorDesc &dyd, const void *dy,
+    const ConvolutionDesc &c, const TensorDesc &dwd, void *dw,
+    const ExecutionContext &ctx) {
+  dnn_contract::requireUngroupedConvolution(
+      c, "convolutionTransposeBackwardWeights");
+  dnn_contract::trace("CPU", "convolutionTransposeBackwardWeights",
+                      "dnnl convolution backward weights");
+  convolutionBackwardWeights(dyd, dy, xd, x, c, dwd, dw, ctx);
 }
 
 void OneDnnBackend::fusedConvolutionBiasActivation(
@@ -2266,6 +2311,8 @@ DnnSupport OneDnnBackend::supports(const DnnCapabilityQuery &query,
     }
 
     case DnnOperation::ConvolutionTransposeForward:
+    case DnnOperation::ConvolutionTransposeBackwardData:
+    case DnnOperation::ConvolutionTransposeBackwardWeights:
     case DnnOperation::FusedConvolutionBiasActivation:
       if (query.convolution.groups != 1)
         return DnnSupport::no("grouped convolution is supported for forward, "

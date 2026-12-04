@@ -340,6 +340,58 @@ void forwardConvolution(ConvAlgoCache &cache, const ExecutionContext &ctx,
 } // namespace
 
 namespace miopen_detail {
+struct DropoutState {
+  miopenDropoutDescriptor_t desc = nullptr;
+  void *states = nullptr;
+  void *initial = nullptr;
+  std::size_t bytes = 0;
+  float probability = 0.0f;
+  std::uint64_t seed = 0;
+  bool ready = false;
+  bool fresh = false;
+};
+using DropoutCache = std::map<std::pair<int, void *>, DropoutState>;
+DropoutState &cachedDropout(DropoutCache &cache, miopenHandle_t h,
+                            const ExecutionContext &ctx, const DropoutDesc &d) {
+  int device = 0;
+  checkHip(dnn_dyn::p_hipGetDevice(&device), "hipGetDevice");
+  DropoutState &s = cache[{device, ctx.stream}];
+  if (!s.desc)
+    check(dnn_dyn::p_miopenCreateDropoutDescriptor(&s.desc),
+          "miopenCreateDropoutDescriptor");
+  if (!s.states) {
+    std::size_t bytes = 0;
+    check(dnn_dyn::p_miopenDropoutGetStatesSize(h, &bytes),
+          "miopenDropoutGetStatesSize");
+    void *states = nullptr;
+    void *initial = nullptr;
+    checkHip(dnn_dyn::p_hipMalloc(&states, bytes), "hipMalloc(dropout states)");
+    const hipError_t status = dnn_dyn::p_hipMalloc(&initial, bytes);
+    if (status != 0) {
+      dnn_dyn::p_hipFree(states);
+      checkHip(status, "hipMalloc(dropout initial states)");
+    }
+    s.states = states;
+    s.initial = initial;
+    s.bytes = bytes;
+    s.ready = false;
+  }
+  if (!s.ready || s.probability != d.probability || s.seed != d.seed) {
+    s.ready = false;
+    check(dnn_dyn::p_miopenSetDropoutDescriptor(s.desc, h, d.probability,
+                                                s.states, s.bytes, d.seed,
+                                                false, false, 0),
+          "miopenSetDropoutDescriptor");
+    checkHip(dnn_dyn::p_hipMemcpyAsync(s.initial, s.states, s.bytes,
+                                       hipMemcpyDeviceToDevice, ctx.stream),
+             "hipMemcpyAsync(save dropout states)");
+    s.probability = d.probability;
+    s.seed = d.seed;
+    s.ready = true;
+    s.fresh = true;
+  }
+  return s;
+}
 struct MhaSolution {
   miopenSolution_t solution = nullptr;
   std::size_t workspace = 0;
@@ -356,9 +408,20 @@ struct MiOpenBackend::NativeState {
   std::map<std::string, std::unique_ptr<miopen_detail::MhaSolution>> mha;
   std::map<int, void *> mha_constants;
   ConvAlgoCache conv_algos;
+  miopen_detail::DropoutCache dropouts;
 
   ~NativeState() {
     mha.clear();
+    for (auto &d : dropouts) {
+      if (d.second.desc && dnn_dyn::p_miopenDestroyDropoutDescriptor)
+        dnn_dyn::p_miopenDestroyDropoutDescriptor(d.second.desc);
+      if (dnn_dyn::p_hipFree) {
+        if (d.second.states)
+          dnn_dyn::p_hipFree(d.second.states);
+        if (d.second.initial)
+          dnn_dyn::p_hipFree(d.second.initial);
+      }
+    }
     for (auto &c : mha_constants)
       if (c.second && dnn_dyn::p_hipFree)
         dnn_dyn::p_hipFree(c.second);
@@ -579,6 +642,32 @@ void MiOpenBackend::convolutionTransposeForward(
   convolutionTransposeForward(xd, X.p, wd, W.p, c, yd, Y.p, legacyContext());
   syncLegacy();
   Y.d2h(y);
+}
+
+void MiOpenBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const float *dy, const TensorDesc &wd,
+    const float *w, const ConvolutionDesc &c, const TensorDesc &dxd,
+    float *dx) {
+  Buf DY(bytes(dyd)), W(bytes(wd)), DX(bytes(dxd));
+  DY.h2d(dy);
+  W.h2d(w);
+  convolutionTransposeBackwardData(dyd, DY.p, wd, W.p, c, dxd, DX.p,
+                                   legacyContext());
+  syncLegacy();
+  DX.d2h(dx);
+}
+
+void MiOpenBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const float *x, const TensorDesc &dyd,
+    const float *dy, const ConvolutionDesc &c, const TensorDesc &dwd,
+    float *dw) {
+  Buf X(bytes(xd)), DY(bytes(dyd)), DW(bytes(dwd));
+  X.h2d(x);
+  DY.h2d(dy);
+  convolutionTransposeBackwardWeights(xd, X.p, dyd, DY.p, c, dwd, DW.p,
+                                      legacyContext());
+  syncLegacy();
+  DW.d2h(dw);
 }
 
 void MiOpenBackend::fusedConvolutionBiasActivation(
@@ -1011,6 +1100,62 @@ void MiOpenBackend::convolutionTransposeForward(
                      "miopenConvolutionForward(transpose)");
 }
 
+void MiOpenBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const void *dy, const TensorDesc &wd, const void *w,
+    const ConvolutionDesc &c, const TensorDesc &dxd, void *dx,
+    const ExecutionContext &ctx) {
+  requireRocm(ctx, "convolutionTransposeBackwardData");
+  dyd.require4d("convolutionTransposeBackwardData");
+  dxd.require4d("convolutionTransposeBackwardData");
+  dnn_contract::requireUngroupedConvolution(c,
+                                            "convolutionTransposeBackwardData");
+  Handle h(native_->mutex, native_->handles, ctx);
+  Tensor DYd(dyd), Wd(wd), DXd(dxd);
+  Conv cd(c);
+  dnn_contract::trace(
+      "ROCM", "convolutionTransposeBackwardData",
+      "miopenFindConvolutionForwardAlgorithm + miopenConvolutionForward");
+  forwardConvolution(native_->conv_algos, ctx, h.v, miopenConvolution, c, dyd,
+                     DYd, dy, wd, Wd, w, cd, dxd, DXd, dx,
+                     "miopenConvolutionForward(transpose backward data)");
+}
+
+void MiOpenBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const void *x, const TensorDesc &dyd, const void *dy,
+    const ConvolutionDesc &c, const TensorDesc &dwd, void *dw,
+    const ExecutionContext &ctx) {
+  requireRocm(ctx, "convolutionTransposeBackwardWeights");
+  xd.require4d("convolutionTransposeBackwardWeights");
+  dyd.require4d("convolutionTransposeBackwardWeights");
+  dnn_contract::requireUngroupedConvolution(
+      c, "convolutionTransposeBackwardWeights");
+  Handle h(native_->mutex, native_->handles, ctx);
+  Tensor Xd(xd), DYd(dyd), DWd(dwd);
+  Conv cd(c);
+  const float a = 1, b = 0;
+  dnn_contract::trace("ROCM", "convolutionTransposeBackwardWeights",
+                      "miopenFindConvolutionBackwardWeightsAlgorithm + "
+                      "miopenConvolutionBackwardWeights");
+  runConvolution(
+      native_->conv_algos, ctx,
+      convKey("bwd_weights", h.v, miopenConvolution, c, {&dyd, &xd, &dwd}),
+      "miopenConvolutionBackwardWeights(transpose)",
+      [&](std::size_t *bytes) {
+        return dnn_dyn::p_miopenConvolutionBackwardWeightsGetWorkSpaceSize(
+            h.v, Xd.v, DYd.v, cd.v, DWd.v, bytes);
+      },
+      [&](int n, int *count, miopenConvAlgoPerf_t *perf, void *ws,
+          std::size_t bytes) {
+        return dnn_dyn::p_miopenFindConvolutionBackwardWeightsAlgorithm(
+            h.v, Xd.v, x, DYd.v, dy, cd.v, DWd.v, dw, n, count, perf, ws, bytes,
+            false);
+      },
+      [&](int algo, void *ws, std::size_t bytes) {
+        return dnn_dyn::p_miopenConvolutionBackwardWeights(
+            h.v, &a, Xd.v, x, DYd.v, dy, cd.v, algo, &b, DWd.v, dw, ws, bytes);
+      });
+}
+
 void MiOpenBackend::fusedConvolutionBiasActivation(
     const TensorDesc &xd, const void *x, const TensorDesc &wd, const void *w,
     const void *bias, const ConvolutionDesc &c, const ActivationDesc &a,
@@ -1311,6 +1456,13 @@ void requireFloat32Stats(const TensorDesc &d, const char *where) {
         "the CLAP Float32 statistics contract is met for Float32 tensors only");
 }
 
+void requireDropoutType(const TensorDesc &d, const char *where) {
+  if (d.type != DataType::Float32 && d.type != DataType::Float16)
+    throw DnnUnsupportedError(std::string("CLAP_DNN MIOpen ") + where +
+                              ": MIOpen dropout supports Float32 and Float16 "
+                              "tensors only");
+}
+
 } // namespace
 
 void MiOpenBackend::layerNormForward(const LayerNormDesc &ln,
@@ -1495,30 +1647,20 @@ void MiOpenBackend::dropoutForward(const DropoutDesc &dropout,
                                    std::size_t reserve_bytes,
                                    const ExecutionContext &ctx) {
   requireRocm(ctx, "dropoutForward");
+  requireDropoutType(xd, "dropoutForward");
   Handle h(native_->mutex, native_->handles, ctx);
-  Scratch scratch(ctx);
   Tensor Xd(xd), Yd(yd);
-  miopenDropoutDescriptor_t dd = nullptr;
-  check(dnn_dyn::p_miopenCreateDropoutDescriptor(&dd),
-        "miopenCreateDropoutDescriptor");
-  try {
-    std::size_t ss = 0;
-    check(dnn_dyn::p_miopenDropoutGetStatesSize(h.v, &ss),
-          "miopenDropoutGetStatesSize");
-    void *states = scratch.get(ss);
-    check(dnn_dyn::p_miopenSetDropoutDescriptor(dd, h.v, dropout.probability,
-                                                states, ss, dropout.seed, false,
-                                                false, 0),
-          "miopenSetDropoutDescriptor");
-    dnn_contract::trace("ROCM", "dropoutForward", "miopenDropoutForward");
-    check(dnn_dyn::p_miopenDropoutForward(h.v, dd, Xd.v, Xd.v, x, Yd.v, y,
-                                          reserve, reserve_bytes),
-          "miopenDropoutForward");
-    dnn_dyn::p_miopenDestroyDropoutDescriptor(dd);
-  } catch (...) {
-    dnn_dyn::p_miopenDestroyDropoutDescriptor(dd);
-    throw;
-  }
+  miopen_detail::DropoutState &state =
+      miopen_detail::cachedDropout(native_->dropouts, h.v, ctx, dropout);
+  if (!state.fresh)
+    checkHip(dnn_dyn::p_hipMemcpyAsync(state.states, state.initial, state.bytes,
+                                       hipMemcpyDeviceToDevice, ctx.stream),
+             "hipMemcpyAsync(restore dropout states)");
+  state.fresh = false;
+  dnn_contract::trace("ROCM", "dropoutForward", "miopenDropoutForward");
+  check(dnn_dyn::p_miopenDropoutForward(h.v, state.desc, Xd.v, Xd.v, x, Yd.v, y,
+                                        reserve, reserve_bytes),
+        "miopenDropoutForward");
 }
 
 void MiOpenBackend::dropoutBackward(const DropoutDesc &dropout,
@@ -1528,31 +1670,16 @@ void MiOpenBackend::dropoutBackward(const DropoutDesc &dropout,
                                     const TensorDesc &dxd, void *dx,
                                     const ExecutionContext &ctx) {
   requireRocm(ctx, "dropoutBackward");
+  requireDropoutType(dyd, "dropoutBackward");
   Handle h(native_->mutex, native_->handles, ctx);
-  Scratch scratch(ctx);
   Tensor DYd(dyd), DXd(dxd);
-  miopenDropoutDescriptor_t dd = nullptr;
-  check(dnn_dyn::p_miopenCreateDropoutDescriptor(&dd),
-        "miopenCreateDropoutDescriptor");
-  try {
-    std::size_t ss = 0;
-    check(dnn_dyn::p_miopenDropoutGetStatesSize(h.v, &ss),
-          "miopenDropoutGetStatesSize");
-    void *states = scratch.get(ss);
-    check(dnn_dyn::p_miopenSetDropoutDescriptor(dd, h.v, dropout.probability,
-                                                states, ss, dropout.seed, false,
-                                                false, 0),
-          "miopenSetDropoutDescriptor");
-    dnn_contract::trace("ROCM", "dropoutBackward", "miopenDropoutBackward");
-    check(dnn_dyn::p_miopenDropoutBackward(h.v, dd, DYd.v, DYd.v, dy, DXd.v, dx,
-                                           const_cast<void *>(reserve),
-                                           reserve_bytes),
-          "miopenDropoutBackward");
-    dnn_dyn::p_miopenDestroyDropoutDescriptor(dd);
-  } catch (...) {
-    dnn_dyn::p_miopenDestroyDropoutDescriptor(dd);
-    throw;
-  }
+  miopen_detail::DropoutState &state =
+      miopen_detail::cachedDropout(native_->dropouts, h.v, ctx, dropout);
+  dnn_contract::trace("ROCM", "dropoutBackward", "miopenDropoutBackward");
+  check(dnn_dyn::p_miopenDropoutBackward(h.v, state.desc, DYd.v, DYd.v, dy,
+                                         DXd.v, dx, const_cast<void *>(reserve),
+                                         reserve_bytes),
+        "miopenDropoutBackward");
 }
 
 void MiOpenBackend::lrnForward(const LrnDesc &lrn, const TensorDesc &xd,
@@ -2209,6 +2336,11 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
         return DnnSupport::no(
             "MIOpen stores LayerNorm statistics in the tensor datatype; "
             "Float32 statistics require Float32 tensors");
+      if (x.type != DataType::Float32)
+        return DnnSupport::yes(
+            "miopenLayerNormForward (MIOPEN_WEIGHT_BIAS), inference only: "
+            "saved_mean and saved_rstd must be null because MIOpen stores "
+            "statistics in the tensor datatype");
       return DnnSupport::yes("miopenLayerNorm* (MIOPEN_WEIGHT_BIAS)");
 
     case DnnOperation::RmsNormForward:
@@ -2225,6 +2357,11 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
         return DnnSupport::no(
             "MIOpen stores RMSNorm statistics in the tensor datatype; Float32 "
             "statistics require Float32 tensors");
+      if (x.type != DataType::Float32)
+        return DnnSupport::yes(
+            "miopenT5LayerNormForward (MIOPEN_WEIGHT_BIAS_T5), inference only: "
+            "saved_rstd must be null because MIOpen stores statistics in the "
+            "tensor datatype");
       return DnnSupport::yes("miopenT5LayerNorm* (MIOPEN_WEIGHT_BIAS_T5)");
 
     case DnnOperation::ScaledDotProductAttentionForward: {
@@ -2261,6 +2398,8 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
               : "miopenConvolution* with miopenSetConvolutionGroupCount");
 
     case DnnOperation::ConvolutionTransposeForward:
+    case DnnOperation::ConvolutionTransposeBackwardData:
+    case DnnOperation::ConvolutionTransposeBackwardWeights:
       if (query.convolution.groups != 1)
         return DnnSupport::no("grouped convolution is supported for forward, "
                               "backward data and backward weights only");
@@ -2283,6 +2422,9 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
 
     case DnnOperation::DropoutForward:
     case DnnOperation::DropoutBackward:
+      if (x.type != DataType::Float32 && x.type != DataType::Float16)
+        return DnnSupport::no(
+            "MIOpen dropout supports Float32 and Float16 tensors only");
       return DnnSupport::yes("miopenDropout* with caller-owned reserve space");
 
     case DnnOperation::TensorAdd:

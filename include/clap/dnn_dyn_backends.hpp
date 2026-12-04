@@ -254,6 +254,7 @@ extern abi::cudaError_t (*p_cudaDeviceSynchronize)();
 extern abi::cudaError_t (*p_cudaMemset)(void *, int, std::size_t);
 
 extern abi::cudaError_t (*p_cudaGetDevice)(int *);
+extern abi::cudaError_t (*p_cudaDeviceGetAttribute)(int *, int, int);
 extern abi::cudaError_t (*p_cudaStreamCreate)(abi::cudaStream_t *);
 extern abi::cudaError_t (*p_cudaStreamDestroy)(abi::cudaStream_t);
 extern abi::cudaError_t (*p_cudaStreamSynchronize)(abi::cudaStream_t);

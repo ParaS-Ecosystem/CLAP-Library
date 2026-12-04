@@ -200,6 +200,10 @@ if(BUILD_DNN_EXAMPLES)
         convolution/depthwise_convolution
         convolution/depthwise_convolution_backward
         validation/dnn_grouped_conv_validation
+
+        convolution/convolution_transpose_backward
+        validation/dnn_transposed_conv_validation
+        validation/dnn_dropout_validation
     )
 
     foreach(rel IN LISTS CLAP_DNN_EXAMPLES)

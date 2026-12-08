@@ -1059,6 +1059,73 @@ void applyConvAlgo(const ConvolutionDescriptor &conv, const ConvAlgo &algo) {
                "cudnnSetConvolutionMathType");
 }
 
+int computeCapabilityMajor() {
+  int device = 0;
+  int major = 0;
+  checkCuda(dnn_dyn::p_cudaGetDevice(&device), "cudaGetDevice");
+  checkCuda(dnn_dyn::p_cudaDeviceGetAttribute(
+                &major, abi::cudaDevAttrComputeCapabilityMajor, device),
+            "cudaDeviceGetAttribute(compute capability)");
+  return major;
+}
+
+struct DropoutState {
+  abi::cudnnDropoutDescriptor_t desc = nullptr;
+  void *states = nullptr;
+  void *initial = nullptr;
+  std::size_t bytes = 0;
+  float probability = 0.0f;
+  std::uint64_t seed = 0;
+  bool ready = false;
+  bool fresh = false;
+};
+
+using DropoutCache = std::map<std::pair<int, void *>, DropoutState>;
+
+DropoutState &cachedDropout(DropoutCache &cache, abi::cudnnHandle_t handle,
+                            const ExecutionContext &ctx, const DropoutDesc &d) {
+  int device = 0;
+  checkCuda(dnn_dyn::p_cudaGetDevice(&device), "cudaGetDevice");
+  DropoutState &s = cache[{device, ctx.stream}];
+  if (!s.desc)
+    checkCudnn(dnn_dyn::p_cudnnCreateDropoutDescriptor(&s.desc),
+               "cudnnCreateDropoutDescriptor");
+  if (!s.states) {
+    std::size_t bytes = 0;
+    checkCudnn(dnn_dyn::p_cudnnDropoutGetStatesSize(handle, &bytes),
+               "cudnnDropoutGetStatesSize");
+    void *states = nullptr;
+    void *initial = nullptr;
+    checkCuda(dnn_dyn::p_cudaMalloc(&states, bytes),
+              "cudaMalloc(dropout states)");
+    const abi::cudaError_t status = dnn_dyn::p_cudaMalloc(&initial, bytes);
+    if (status != 0) {
+      dnn_dyn::p_cudaFree(states);
+      checkCuda(status, "cudaMalloc(dropout initial states)");
+    }
+    s.states = states;
+    s.initial = initial;
+    s.bytes = bytes;
+    s.ready = false;
+  }
+  if (!s.ready || s.probability != d.probability || s.seed != d.seed) {
+    s.ready = false;
+    checkCudnn(dnn_dyn::p_cudnnSetDropoutDescriptor(
+                   s.desc, handle, d.probability, s.states, s.bytes,
+                   static_cast<unsigned long long>(d.seed)),
+               "cudnnSetDropoutDescriptor");
+    checkCuda(dnn_dyn::p_cudaMemcpyAsync(s.initial, s.states, s.bytes,
+                                         abi::cudaMemcpyDeviceToDevice,
+                                         ctx.stream),
+              "cudaMemcpyAsync(save dropout states)");
+    s.probability = d.probability;
+    s.seed = d.seed;
+    s.ready = true;
+    s.fresh = true;
+  }
+  return s;
+}
+
 } // namespace
 
 struct CuDnnBackend::NativeState {
@@ -1066,9 +1133,20 @@ struct CuDnnBackend::NativeState {
   std::map<int, abi::cudnnHandle_t> handles;
   std::map<std::string, std::unique_ptr<cudnn_detail::GraphPlan>> plans;
   std::map<std::string, ConvAlgo> conv_algos;
+  DropoutCache dropouts;
 
   ~NativeState() {
     plans.clear();
+    for (auto &d : dropouts) {
+      if (d.second.desc && dnn_dyn::p_cudnnDestroyDropoutDescriptor)
+        dnn_dyn::p_cudnnDestroyDropoutDescriptor(d.second.desc);
+      if (dnn_dyn::p_cudaFree) {
+        if (d.second.states)
+          dnn_dyn::p_cudaFree(d.second.states);
+        if (d.second.initial)
+          dnn_dyn::p_cudaFree(d.second.initial);
+      }
+    }
     for (auto &h : handles) {
       if (h.second && dnn_dyn::p_cudnnDestroy)
         dnn_dyn::p_cudnnDestroy(h.second);
@@ -1199,6 +1277,52 @@ void CuDnnBackend::convolutionTransposeForward(
 
   synchronizeLegacy();
   d_y.copyToHost(y, d_y.size());
+}
+
+void CuDnnBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const float *dy, const TensorDesc &wd,
+    const float *w, const ConvolutionDesc &c, const TensorDesc &dxd,
+    float *dx) {
+  requireCuda();
+
+  DeviceBuffer d_dy(legacyBytes(dyd));
+  DeviceBuffer d_w(legacyBytes(wd));
+  DeviceBuffer d_dx(legacyBytes(dxd));
+
+  d_dy.copyFromHost(dy, d_dy.size());
+  d_w.copyFromHost(w, d_w.size());
+
+  std::cout << "[CLAP_DNN][CUDA] convolutionTransposeBackwardData -> "
+               "cudnnConvolutionForward\n";
+
+  convolutionTransposeBackwardData(dyd, d_dy.get(), wd, d_w.get(), c, dxd,
+                                   d_dx.get(), legacyContext());
+
+  synchronizeLegacy();
+  d_dx.copyToHost(dx, d_dx.size());
+}
+
+void CuDnnBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const float *x, const TensorDesc &dyd,
+    const float *dy, const ConvolutionDesc &c, const TensorDesc &dwd,
+    float *dw) {
+  requireCuda();
+
+  DeviceBuffer d_x(legacyBytes(xd));
+  DeviceBuffer d_dy(legacyBytes(dyd));
+  DeviceBuffer d_dw(legacyBytes(dwd));
+
+  d_x.copyFromHost(x, d_x.size());
+  d_dy.copyFromHost(dy, d_dy.size());
+
+  std::cout << "[CLAP_DNN][CUDA] convolutionTransposeBackwardWeights -> "
+               "cudnnConvolutionBackwardFilter\n";
+
+  convolutionTransposeBackwardWeights(xd, d_x.get(), dyd, d_dy.get(), c, dwd,
+                                      d_dw.get(), legacyContext());
+
+  synchronizeLegacy();
+  d_dw.copyToHost(dw, d_dw.size());
 }
 
 void CuDnnBackend::fusedConvolutionBiasActivation(
@@ -2010,14 +2134,105 @@ void CuDnnBackend::convolutionTransposeForward(
   const float alpha = 1.0f;
   const float beta = 0.0f;
 
+  const ConvAlgo algo = findConvAlgo(
+      native_->conv_algos, convAlgoKey("bwd_data", yd, wd, xd, c),
+      abi::CUDNN_CONVOLUTION_BWD_DATA_ALGO_0,
+      [&](int n, int *count, abi::cudnnConvolutionAlgoPerf_t *perf) {
+        return dnn_dyn::p_cudnnFindConvolutionBackwardDataAlgorithm(
+            handle, w_desc, x_desc, conv_desc, y_desc, n, count, perf);
+      });
+  applyConvAlgo(conv_desc, algo);
+  StreamScratch scratch(ctx);
+  void *workspace = scratch.get(algo.workspace);
+
   dnn_contract::trace("CUDA", "convolutionTransposeForward",
                       "cudnnConvolutionBackwardData");
 
   checkCudnn(dnn_dyn::p_cudnnConvolutionBackwardData(
-                 handle, &alpha, w_desc, w, x_desc, x, conv_desc,
-                 abi::CUDNN_CONVOLUTION_BWD_DATA_ALGO_0, nullptr, 0, &beta,
-                 y_desc, y),
+                 handle, &alpha, w_desc, w, x_desc, x, conv_desc, algo.algo,
+                 workspace, algo.workspace, &beta, y_desc, y),
              "cudnnConvolutionBackwardData(ConvTranspose2D)");
+}
+
+void CuDnnBackend::convolutionTransposeBackwardData(
+    const TensorDesc &dyd, const void *dy, const TensorDesc &wd, const void *w,
+    const ConvolutionDesc &c, const TensorDesc &dxd, void *dx,
+    const ExecutionContext &ctx) {
+  requireCudaContext(ctx, "convolutionTransposeBackwardData");
+  dyd.require4d("convolutionTransposeBackwardData");
+  dxd.require4d("convolutionTransposeBackwardData");
+  dnn_contract::requireUngroupedConvolution(c,
+                                            "convolutionTransposeBackwardData");
+
+  ScopedHandle handle(native_->mutex, native_->handles, ctx);
+
+  TensorDescriptor dy_desc(dyd);
+  FilterDescriptor w_desc(wd);
+  TensorDescriptor dx_desc(dxd);
+  ConvolutionDescriptor conv_desc(c);
+
+  const float alpha = 1.0f;
+  const float beta = 0.0f;
+
+  const ConvAlgo algo = findConvAlgo(
+      native_->conv_algos, convAlgoKey("fwd", dyd, wd, dxd, c),
+      abi::CUDNN_CONVOLUTION_FWD_ALGO_IMPLICIT_GEMM,
+      [&](int n, int *count, abi::cudnnConvolutionAlgoPerf_t *perf) {
+        return dnn_dyn::p_cudnnFindConvolutionForwardAlgorithm(
+            handle, dy_desc, w_desc, conv_desc, dx_desc, n, count, perf);
+      });
+  applyConvAlgo(conv_desc, algo);
+  StreamScratch scratch(ctx);
+  void *workspace = scratch.get(algo.workspace);
+
+  dnn_contract::trace("CUDA", "convolutionTransposeBackwardData",
+                      "cudnnConvolutionForward");
+
+  checkCudnn(dnn_dyn::p_cudnnConvolutionForward(
+                 handle, &alpha, dy_desc, dy, w_desc, w, conv_desc, algo.algo,
+                 workspace, algo.workspace, &beta, dx_desc, dx),
+             "cudnnConvolutionForward(ConvTranspose2D backward data)");
+}
+
+void CuDnnBackend::convolutionTransposeBackwardWeights(
+    const TensorDesc &xd, const void *x, const TensorDesc &dyd, const void *dy,
+    const ConvolutionDesc &c, const TensorDesc &dwd, void *dw,
+    const ExecutionContext &ctx) {
+  requireCudaContext(ctx, "convolutionTransposeBackwardWeights");
+  xd.require4d("convolutionTransposeBackwardWeights");
+  dyd.require4d("convolutionTransposeBackwardWeights");
+  dnn_contract::requireUngroupedConvolution(
+      c, "convolutionTransposeBackwardWeights");
+
+  ScopedHandle handle(native_->mutex, native_->handles, ctx);
+
+  TensorDescriptor x_desc(xd);
+  TensorDescriptor dy_desc(dyd);
+  FilterDescriptor dw_desc(dwd);
+  ConvolutionDescriptor conv_desc(c);
+
+  const float alpha = 1.0f;
+  const float beta = 0.0f;
+
+  const ConvAlgo algo = findConvAlgo(
+      native_->conv_algos, convAlgoKey("bwd_filter", dyd, dwd, xd, c),
+      abi::CUDNN_CONVOLUTION_BWD_FILTER_ALGO_0,
+      [&](int n, int *count, abi::cudnnConvolutionAlgoPerf_t *perf) {
+        return dnn_dyn::p_cudnnFindConvolutionBackwardFilterAlgorithm(
+            handle, dy_desc, x_desc, conv_desc, dw_desc, n, count, perf);
+      });
+  applyConvAlgo(conv_desc, algo);
+  StreamScratch scratch(ctx);
+  void *workspace = scratch.get(algo.workspace);
+
+  dnn_contract::trace("CUDA", "convolutionTransposeBackwardWeights",
+                      "cudnnConvolutionBackwardFilter");
+
+  checkCudnn(
+      dnn_dyn::p_cudnnConvolutionBackwardFilter(
+          handle, &alpha, dy_desc, dy, x_desc, x, conv_desc, algo.algo,
+          workspace, algo.workspace, &beta, dw_desc, dw),
+      "cudnnConvolutionBackwardFilter(ConvTranspose2D backward weights)");
 }
 
 void CuDnnBackend::fusedConvolutionBiasActivation(
@@ -2688,40 +2903,24 @@ void CuDnnBackend::dropoutForward(const DropoutDesc &dropout,
   requireCudaContext(ctx, "dropoutForward");
 
   ScopedHandle handle(native_->mutex, native_->handles, ctx);
-  StreamScratch scratch(ctx);
 
   TensorDescriptor x_desc(xd);
   TensorDescriptor y_desc(yd);
 
-  abi::cudnnDropoutDescriptor_t dropout_desc = nullptr;
-  checkCudnn(dnn_dyn::p_cudnnCreateDropoutDescriptor(&dropout_desc),
-             "cudnnCreateDropoutDescriptor");
+  DropoutState &state = cachedDropout(native_->dropouts, handle, ctx, dropout);
+  if (!state.fresh)
+    checkCuda(
+        dnn_dyn::p_cudaMemcpyAsync(state.states, state.initial, state.bytes,
+                                   abi::cudaMemcpyDeviceToDevice, ctx.stream),
+        "cudaMemcpyAsync(restore dropout states)");
+  state.fresh = false;
 
-  try {
-    std::size_t states_size = 0;
-    checkCudnn(dnn_dyn::p_cudnnDropoutGetStatesSize(handle, &states_size),
-               "cudnnDropoutGetStatesSize");
+  dnn_contract::trace("CUDA", "dropoutForward", "cudnnDropoutForward");
 
-    void *states = scratch.get(states_size);
-
-    checkCudnn(dnn_dyn::p_cudnnSetDropoutDescriptor(
-                   dropout_desc, handle, dropout.probability, states,
-                   states_size, static_cast<unsigned long long>(dropout.seed)),
-               "cudnnSetDropoutDescriptor");
-
-    dnn_contract::trace("CUDA", "dropoutForward", "cudnnDropoutForward");
-
-    checkCudnn(dnn_dyn::p_cudnnDropoutForward(handle, dropout_desc, x_desc, x,
-                                              y_desc, y, reserve_space,
-                                              reserve_space_bytes),
-               "cudnnDropoutForward");
-
-    dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-  } catch (...) {
-    if (dropout_desc && dnn_dyn::p_cudnnDestroyDropoutDescriptor)
-      dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-    throw;
-  }
+  checkCudnn(dnn_dyn::p_cudnnDropoutForward(handle, state.desc, x_desc, x,
+                                            y_desc, y, reserve_space,
+                                            reserve_space_bytes),
+             "cudnnDropoutForward");
 }
 
 void CuDnnBackend::dropoutBackward(const DropoutDesc &dropout,
@@ -2737,29 +2936,14 @@ void CuDnnBackend::dropoutBackward(const DropoutDesc &dropout,
   TensorDescriptor dy_desc(dyd);
   TensorDescriptor dx_desc(dxd);
 
-  abi::cudnnDropoutDescriptor_t dropout_desc = nullptr;
-  checkCudnn(dnn_dyn::p_cudnnCreateDropoutDescriptor(&dropout_desc),
-             "cudnnCreateDropoutDescriptor");
+  DropoutState &state = cachedDropout(native_->dropouts, handle, ctx, dropout);
 
-  try {
-    checkCudnn(dnn_dyn::p_cudnnSetDropoutDescriptor(
-                   dropout_desc, handle, dropout.probability, nullptr, 0,
-                   static_cast<unsigned long long>(dropout.seed)),
-               "cudnnSetDropoutDescriptor");
+  dnn_contract::trace("CUDA", "dropoutBackward", "cudnnDropoutBackward");
 
-    dnn_contract::trace("CUDA", "dropoutBackward", "cudnnDropoutBackward");
-
-    checkCudnn(dnn_dyn::p_cudnnDropoutBackward(
-                   handle, dropout_desc, dy_desc, dy, dx_desc, dx,
-                   const_cast<void *>(reserve_space), reserve_space_bytes),
-               "cudnnDropoutBackward");
-
-    dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-  } catch (...) {
-    if (dropout_desc && dnn_dyn::p_cudnnDestroyDropoutDescriptor)
-      dnn_dyn::p_cudnnDestroyDropoutDescriptor(dropout_desc);
-    throw;
-  }
+  checkCudnn(dnn_dyn::p_cudnnDropoutBackward(
+                 handle, state.desc, dy_desc, dy, dx_desc, dx,
+                 const_cast<void *>(reserve_space), reserve_space_bytes),
+             "cudnnDropoutBackward");
 }
 
 void CuDnnBackend::lrnForward(const LrnDesc &lrn, const TensorDesc &xd,
@@ -3356,6 +3540,9 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
     case DnnOperation::RmsNormBackward: {
       if (dnn_dyn::p_cudnnGetVersion() < 90000)
         return DnnSupport::no("RMSNorm requires cuDNN 9 or newer");
+      if (computeCapabilityMajor() < 8)
+        return DnnSupport::no("cuDNN runs RMSNorm on runtime-compiled engines, "
+                              "which need compute capability 8.0 or newer");
       dnn_contract::normalizeLastAxis(x, query.rms_norm.axis,
                                       "supports(rmsNorm)");
       dnn_contract::RowsView rows;
@@ -3370,6 +3557,9 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
     case DnnOperation::ScaledDotProductAttentionForward: {
       if (dnn_dyn::p_cudnnGetVersion() < 90000)
         return DnnSupport::no("fused SDPA requires cuDNN 9 or newer");
+      if (computeCapabilityMajor() < 8)
+        return DnnSupport::no("cuDNN fused flash attention needs compute "
+                              "capability 8.0 or newer");
       const TensorDesc *mask = query.has_mask ? &query.tensor(4) : nullptr;
       const auto shape = dnn_contract::validateAttention(
           query.attention, query.tensor(0), query.tensor(1), query.tensor(2),
@@ -3412,12 +3602,22 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
               : "cudnnConvolution* with cudnnSetConvolutionGroupCount");
 
     case DnnOperation::ConvolutionTransposeForward:
+    case DnnOperation::ConvolutionTransposeBackwardData:
+    case DnnOperation::ConvolutionTransposeBackwardWeights:
       if (query.convolution.groups != 1)
         return DnnSupport::no("grouped convolution is supported for forward, "
                               "backward data and backward weights only");
       if (x.rank() != 4)
         return DnnSupport::no("convolution expects 4D NCHW tensors");
-      return DnnSupport::yes();
+      if (query.tensors.size() >= 3 && !query.tensor(1).isPacked())
+        return DnnSupport::no(
+            "cuDNN convolution filters must be packed tensors");
+      return DnnSupport::yes(
+          query.operation == DnnOperation::ConvolutionTransposeForward
+              ? "cudnnConvolutionBackwardData"
+          : query.operation == DnnOperation::ConvolutionTransposeBackwardData
+              ? "cudnnConvolutionForward"
+              : "cudnnConvolutionBackwardFilter");
 
     case DnnOperation::FusedConvolutionBiasActivation:
       if (query.convolution.groups != 1)
@@ -3432,6 +3632,9 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
 
     case DnnOperation::DropoutForward:
     case DnnOperation::DropoutBackward:
+      if (x.type == DataType::BFloat16 && computeCapabilityMajor() < 8)
+        return DnnSupport::no("cuDNN dropout has no BFloat16 kernel below "
+                              "compute capability 8.0");
       return DnnSupport::yes("cudnnDropout* with caller-owned reserve space");
 
     case DnnOperation::TensorAdd:

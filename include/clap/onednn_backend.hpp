@@ -51,6 +51,15 @@ public:
                                    const TensorDesc &, const float *,
                                    const ConvolutionDesc &, const TensorDesc &,
                                    float *) override;
+  void convolutionTransposeBackwardData(const TensorDesc &, const float *,
+                                        const TensorDesc &, const float *,
+                                        const ConvolutionDesc &,
+                                        const TensorDesc &, float *) override;
+  void convolutionTransposeBackwardWeights(const TensorDesc &, const float *,
+                                           const TensorDesc &, const float *,
+                                           const ConvolutionDesc &,
+                                           const TensorDesc &,
+                                           float *) override;
 
   void fusedConvolutionBiasActivation(const TensorDesc &, const float *,
                                       const TensorDesc &, const float *,
@@ -177,6 +186,16 @@ public:
                                    const TensorDesc &, const void *,
                                    const ConvolutionDesc &, const TensorDesc &,
                                    void *, const ExecutionContext &) override;
+  void convolutionTransposeBackwardData(const TensorDesc &, const void *,
+                                        const TensorDesc &, const void *,
+                                        const ConvolutionDesc &,
+                                        const TensorDesc &, void *,
+                                        const ExecutionContext &) override;
+  void convolutionTransposeBackwardWeights(const TensorDesc &, const void *,
+                                           const TensorDesc &, const void *,
+                                           const ConvolutionDesc &,
+                                           const TensorDesc &, void *,
+                                           const ExecutionContext &) override;
   void fusedConvolutionBiasActivation(const TensorDesc &, const void *,
                                       const TensorDesc &, const void *,
                                       const void *, const ConvolutionDesc &,

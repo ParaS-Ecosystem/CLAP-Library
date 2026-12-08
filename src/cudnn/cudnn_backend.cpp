@@ -19,6 +19,7 @@
 #include "clap/dnn_dyn_backends.hpp"
 
 #include "clap/dnn_contract_utils.hpp"
+#include "clap/dnn_eltwise_kernels.hpp"
 
 #include <algorithm>
 #include <climits>
@@ -351,6 +352,11 @@ abi::cudnnActivationMode_t toCudnnActivation(ActivationMode mode) {
     return abi::CUDNN_ACTIVATION_ELU;
   case ActivationMode::ClippedReLU:
     return abi::CUDNN_ACTIVATION_CLIPPED_RELU;
+  case ActivationMode::LeakyReLU:
+  case ActivationMode::Softplus:
+  case ActivationMode::Abs:
+    throw DnnUnsupportedError("CLAP_DNN cuDNN: cuDNN has no native LeakyReLU, "
+                              "Softplus or Abs activation mode");
   }
   return abi::CUDNN_ACTIVATION_RELU;
 }
@@ -358,12 +364,12 @@ abi::cudnnActivationMode_t toCudnnActivation(ActivationMode mode) {
 class ActivationDescriptor {
 public:
   explicit ActivationDescriptor(const ActivationDesc &a) {
+    const abi::cudnnActivationMode_t mode = toCudnnActivation(a.mode);
     checkCudnn(dnn_dyn::p_cudnnCreateActivationDescriptor(&desc_),
                "cudnnCreateActivationDescriptor");
 
     checkCudnn(dnn_dyn::p_cudnnSetActivationDescriptor(
-                   desc_, toCudnnActivation(a.mode), abi::CUDNN_PROPAGATE_NAN,
-                   a.alpha),
+                   desc_, mode, abi::CUDNN_PROPAGATE_NAN, a.alpha),
                "cudnnSetActivationDescriptor");
 
     if (a.mode == ActivationMode::SiLU) {
@@ -381,6 +387,36 @@ public:
 
 private:
   abi::cudnnActivationDescriptor_t desc_ = nullptr;
+};
+
+class OpTensorDescriptor {
+public:
+  explicit OpTensorDescriptor(abi::cudnnOpTensorOp_t op) {
+    checkCudnn(dnn_dyn::p_cudnnCreateOpTensorDescriptor(&desc_),
+               "cudnnCreateOpTensorDescriptor");
+    try {
+      checkCudnn(
+          dnn_dyn::p_cudnnSetOpTensorDescriptor(
+              desc_, op, abi::CUDNN_DATA_FLOAT, abi::CUDNN_PROPAGATE_NAN),
+          "cudnnSetOpTensorDescriptor");
+    } catch (...) {
+      dnn_dyn::p_cudnnDestroyOpTensorDescriptor(desc_);
+      throw;
+    }
+  }
+
+  ~OpTensorDescriptor() {
+    if (desc_ && dnn_dyn::p_cudnnDestroyOpTensorDescriptor)
+      dnn_dyn::p_cudnnDestroyOpTensorDescriptor(desc_);
+  }
+
+  OpTensorDescriptor(const OpTensorDescriptor &) = delete;
+  OpTensorDescriptor &operator=(const OpTensorDescriptor &) = delete;
+
+  operator abi::cudnnOpTensorDescriptor_t() const noexcept { return desc_; }
+
+private:
+  abi::cudnnOpTensorDescriptor_t desc_ = nullptr;
 };
 
 abi::cudnnPoolingMode_t toCudnnPooling(PoolingMode mode) {
@@ -1069,6 +1105,171 @@ int computeCapabilityMajor() {
   return major;
 }
 
+const char *cudaHalfConversions() {
+  return R"KERNEL(
+__device__ __forceinline__ float clapHalfToFloat(unsigned short h) {
+  float f;
+  asm("cvt.f32.f16 %0, %1;" : "=f"(f) : "h"(h));
+  return f;
+}
+
+__device__ __forceinline__ unsigned short clapFloatToHalf(float f) {
+  unsigned short h;
+  asm("cvt.rn.f16.f32 %0, %1;" : "=h"(h) : "f"(f));
+  return h;
+}
+
+__device__ __forceinline__ float clapBitsToFloat(unsigned int u) {
+  return __uint_as_float(u);
+}
+
+__device__ __forceinline__ unsigned int clapFloatToBits(float f) {
+  return __float_as_uint(f);
+}
+)KERNEL";
+}
+
+struct EltwiseModule {
+  abi::CUmodule module = nullptr;
+  std::map<std::string, abi::CUfunction> functions;
+};
+
+using EltwiseModules = std::map<int, EltwiseModule>;
+
+abi::CUmodule compileEltwiseModule(int device) {
+  if (!dnn_dyn::loadCudaJit())
+    throw DnnUnsupportedError(
+        std::string(
+            "CLAP_DNN cuDNN: CUDA runtime compilation is unavailable: ") +
+        dnn_dyn::lastError());
+
+  int major = 0;
+  int minor = 0;
+  checkCuda(dnn_dyn::p_cudaDeviceGetAttribute(
+                &major, abi::cudaDevAttrComputeCapabilityMajor, device),
+            "cudaDeviceGetAttribute(compute capability)");
+  checkCuda(dnn_dyn::p_cudaDeviceGetAttribute(
+                &minor, abi::cudaDevAttrComputeCapabilityMinor, device),
+            "cudaDeviceGetAttribute(compute capability)");
+
+  const std::string source =
+      std::string(cudaHalfConversions()) + dnn_kernels::eltwiseKernelSource();
+  const std::string arch = "--gpu-architecture=compute_" +
+                           std::to_string(major) + std::to_string(minor);
+  const char *opts[] = {"--std=c++14", arch.c_str()};
+
+  abi::nvrtcProgram prog = nullptr;
+  if (dnn_dyn::p_nvrtcCreateProgram(&prog, source.c_str(), "clap_eltwise.cu", 0,
+                                    nullptr, nullptr) != abi::NVRTC_SUCCESS)
+    throw std::runtime_error("nvrtcCreateProgram failed for the CLAP "
+                             "elementwise kernels");
+
+  if (dnn_dyn::p_nvrtcCompileProgram(prog, 2, opts) != abi::NVRTC_SUCCESS) {
+    std::size_t log_size = 0;
+    dnn_dyn::p_nvrtcGetProgramLogSize(prog, &log_size);
+    std::vector<char> log(log_size + 1, '\0');
+    if (log_size)
+      dnn_dyn::p_nvrtcGetProgramLog(prog, log.data());
+    dnn_dyn::p_nvrtcDestroyProgram(&prog);
+    throw std::runtime_error(
+        std::string("NVRTC compilation of the CLAP elementwise kernels "
+                    "failed: ") +
+        log.data());
+  }
+
+  std::size_t ptx_size = 0;
+  std::vector<char> ptx;
+  if (dnn_dyn::p_nvrtcGetPTXSize(prog, &ptx_size) == abi::NVRTC_SUCCESS) {
+    ptx.resize(ptx_size);
+    if (dnn_dyn::p_nvrtcGetPTX(prog, ptx.data()) != abi::NVRTC_SUCCESS)
+      ptx.clear();
+  }
+  dnn_dyn::p_nvrtcDestroyProgram(&prog);
+  if (ptx.empty())
+    throw std::runtime_error("nvrtcGetPTX failed for the CLAP elementwise "
+                             "kernels");
+
+  abi::CUmodule module = nullptr;
+  if (dnn_dyn::p_cuModuleLoadData(&module, ptx.data()) != abi::CUDA_SUCCESS)
+    throw std::runtime_error("cuModuleLoadData failed for the CLAP "
+                             "elementwise kernels");
+  return module;
+}
+
+abi::CUfunction eltwiseFunction(EltwiseModules &modules,
+                                const std::string &name) {
+  int device = 0;
+  checkCuda(dnn_dyn::p_cudaGetDevice(&device), "cudaGetDevice");
+  checkCuda(dnn_dyn::p_cudaFree(nullptr), "cudaFree(context)");
+  EltwiseModule &m = modules[device];
+  if (!m.module)
+    m.module = compileEltwiseModule(device);
+
+  const auto it = m.functions.find(name);
+  if (it != m.functions.end())
+    return it->second;
+
+  abi::CUfunction f = nullptr;
+  if (dnn_dyn::p_cuModuleGetFunction(&f, m.module, name.c_str()) !=
+      abi::CUDA_SUCCESS)
+    throw std::runtime_error("cuModuleGetFunction failed for " + name);
+  m.functions.emplace(name, f);
+  return f;
+}
+
+const char *eltwiseSuffix(DataType type) {
+  switch (type) {
+  case DataType::Float32:
+    return "f32";
+  case DataType::Float16:
+    return "f16";
+  case DataType::BFloat16:
+    return "bf16";
+  }
+  return "f32";
+}
+
+bool aligned16(const void *p) {
+  return (reinterpret_cast<std::uintptr_t>(p) & 15u) == 0;
+}
+
+void launchEltwise(EltwiseModules &modules, const char *op, DataType type,
+                   const ExecutionContext &ctx, const void *a, const void *b,
+                   void *out, std::size_t n) {
+  const std::string name =
+      std::string("clap_") + op + "_" + eltwiseSuffix(type);
+  abi::CUfunction f = eltwiseFunction(modules, name);
+
+  long long count = static_cast<long long>(n);
+  int vec = aligned16(a) && aligned16(out) && (!b || aligned16(b)) ? 1 : 0;
+  const long long per = 16 / static_cast<long long>(dataTypeSize(type));
+  const long long items = vec ? std::max(count / per, count % per) : count;
+  const long long blocks =
+      std::min<long long>(std::max<long long>((items + 255) / 256, 1), 65535);
+
+  void *pa = const_cast<void *>(a);
+  void *pb = const_cast<void *>(b);
+  void *po = out;
+  void *unary[] = {&pa, &po, &count, &vec};
+  void *binary[] = {&pa, &pb, &po, &count, &vec};
+
+  if (dnn_dyn::p_cuLaunchKernel(f, static_cast<unsigned>(blocks), 1, 1, 256, 1,
+                                1, 0, ctx.stream, b ? binary : unary,
+                                nullptr) != abi::CUDA_SUCCESS)
+    throw std::runtime_error("cuLaunchKernel failed for " + name);
+}
+
+void requirePackedEltwise(std::initializer_list<const TensorDesc *> tensors,
+                          const char *where) {
+  for (const TensorDesc *t : tensors) {
+    if (!t->isPacked())
+      throw DnnUnsupportedError(
+          std::string("CLAP_DNN cuDNN ") + where +
+          ": the CLAP runtime-compiled Softplus kernel requires packed "
+          "tensors");
+  }
+}
+
 struct DropoutState {
   abi::cudnnDropoutDescriptor_t desc = nullptr;
   void *states = nullptr;
@@ -1134,9 +1335,14 @@ struct CuDnnBackend::NativeState {
   std::map<std::string, std::unique_ptr<cudnn_detail::GraphPlan>> plans;
   std::map<std::string, ConvAlgo> conv_algos;
   DropoutCache dropouts;
+  EltwiseModules eltwise;
 
   ~NativeState() {
     plans.clear();
+    for (auto &m : eltwise) {
+      if (m.second.module && dnn_dyn::p_cuModuleUnload)
+        dnn_dyn::p_cuModuleUnload(m.second.module);
+    }
     for (auto &d : dropouts) {
       if (d.second.desc && dnn_dyn::p_cudnnDestroyDropoutDescriptor)
         dnn_dyn::p_cudnnDestroyDropoutDescriptor(d.second.desc);
@@ -2275,10 +2481,39 @@ void CuDnnBackend::activationForward(const ActivationDesc &a,
   requireCudaContext(ctx, "activationForward");
   dnn_contract::requireSameShape(xd, yd, "activationForward");
 
+  if (a.mode == ActivationMode::Softplus) {
+    dnn_contract::requireSameType(xd, yd, "activationForward");
+    requirePackedEltwise({&xd, &yd}, "activationForward");
+    std::lock_guard<std::recursive_mutex> lock(native_->mutex);
+    dnn_contract::trace("CUDA", "activationForward(Softplus)",
+                        "CLAP runtime-compiled CUDA kernel");
+    launchEltwise(native_->eltwise, "softplus_forward", xd.type, ctx, x,
+                  nullptr, y, xd.elements());
+    return;
+  }
+
   ScopedHandle handle(native_->mutex, native_->handles, ctx);
 
   TensorDescriptor x_desc(xd);
   TensorDescriptor y_desc(yd);
+
+  if (a.mode == ActivationMode::LeakyReLU || a.mode == ActivationMode::Abs) {
+    const bool leaky = a.mode == ActivationMode::LeakyReLU;
+    OpTensorDescriptor op(leaky && a.alpha > 1.0 ? abi::CUDNN_OP_TENSOR_MIN
+                                                 : abi::CUDNN_OP_TENSOR_MAX);
+    const float one = 1.0f;
+    const float scale = leaky ? static_cast<float>(a.alpha) : -1.0f;
+    const float zero = 0.0f;
+    dnn_contract::trace("CUDA",
+                        leaky ? "activationForward(LeakyReLU)"
+                              : "activationForward(Abs)",
+                        "cudnnOpTensor(MAX/MIN of x and scaled x)");
+    checkCudnn(dnn_dyn::p_cudnnOpTensor(handle, op, &one, x_desc, x, &scale,
+                                        x_desc, x, &zero, y_desc, y),
+               "cudnnOpTensor");
+    return;
+  }
+
   ActivationDescriptor activation_desc(a);
 
   const float alpha = 1.0f;
@@ -2300,12 +2535,72 @@ void CuDnnBackend::activationBackward(const ActivationDesc &a,
   dnn_contract::requireSameShape(xd, dyd, "activationBackward");
   dnn_contract::requireSameShape(xd, dxd, "activationBackward");
 
+  if (a.mode == ActivationMode::Softplus) {
+    dnn_contract::requireSameType(xd, dyd, "activationBackward");
+    dnn_contract::requireSameType(xd, dxd, "activationBackward");
+    requirePackedEltwise({&xd, &dyd, &dxd}, "activationBackward");
+    std::lock_guard<std::recursive_mutex> lock(native_->mutex);
+    dnn_contract::trace("CUDA", "activationBackward(Softplus)",
+                        "CLAP runtime-compiled CUDA kernel");
+    launchEltwise(native_->eltwise, "softplus_backward", xd.type, ctx, x, dy,
+                  dx, xd.elements());
+    return;
+  }
+
   ScopedHandle handle(native_->mutex, native_->handles, ctx);
   StreamScratch scratch(ctx);
 
   TensorDescriptor x_desc(xd);
   TensorDescriptor dy_desc(dyd);
   TensorDescriptor dx_desc(dxd);
+
+  if (a.mode == ActivationMode::LeakyReLU || a.mode == ActivationMode::Abs) {
+    ActivationDesc relu_desc;
+    relu_desc.mode = ActivationMode::ReLU;
+    ActivationDescriptor relu(relu_desc);
+    OpTensorDescriptor add(abi::CUDNN_OP_TENSOR_ADD);
+    const float one = 1.0f;
+    const float zero = 0.0f;
+    void *r = scratch.get(xd.bytes());
+
+    if (a.mode == ActivationMode::LeakyReLU) {
+      const float alpha = static_cast<float>(a.alpha);
+      const float neg_alpha = -alpha;
+      dnn_contract::trace("CUDA", "activationBackward(LeakyReLU)",
+                          "cudnnActivationBackward(RELU) + cudnnOpTensor(ADD)");
+      checkCudnn(dnn_dyn::p_cudnnActivationBackward(handle, relu, &one, x_desc,
+                                                    x, dy_desc, dy, x_desc, x,
+                                                    &zero, x_desc, r),
+                 "cudnnActivationBackward(RELU)");
+      checkCudnn(dnn_dyn::p_cudnnOpTensor(handle, add, &alpha, dy_desc, dy,
+                                          &neg_alpha, x_desc, r, &zero, dx_desc,
+                                          dx),
+                 "cudnnOpTensor(ADD)");
+    } else {
+      const float minus_one = -1.0f;
+      void *neg = scratch.get(xd.bytes());
+      dnn_contract::trace(
+          "CUDA", "activationBackward(Abs)",
+          "cudnnTransformTensor + cudnnActivationBackward(RELU) "
+          "+ cudnnOpTensor(ADD)");
+      checkCudnn(dnn_dyn::p_cudnnTransformTensor(handle, &minus_one, x_desc, x,
+                                                 &zero, x_desc, neg),
+                 "cudnnTransformTensor");
+      checkCudnn(dnn_dyn::p_cudnnActivationBackward(
+                     handle, relu, &minus_one, x_desc, neg, dy_desc, dy, x_desc,
+                     neg, &zero, x_desc, r),
+                 "cudnnActivationBackward(RELU)");
+      checkCudnn(dnn_dyn::p_cudnnActivationBackward(handle, relu, &one, x_desc,
+                                                    x, dy_desc, dy, x_desc, x,
+                                                    &zero, dx_desc, dx),
+                 "cudnnActivationBackward(RELU)");
+    }
+    checkCudnn(dnn_dyn::p_cudnnOpTensor(handle, add, &one, dx_desc, dx, &one,
+                                        x_desc, r, &zero, dx_desc, dx),
+               "cudnnOpTensor(ADD)");
+    return;
+  }
+
   ActivationDescriptor activation_desc(a);
 
   void *y = scratch.get(xd.bytes());
@@ -3503,6 +3798,22 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
     switch (query.operation) {
     case DnnOperation::ActivationForward:
     case DnnOperation::ActivationBackward:
+      if (query.activation.mode == ActivationMode::Softplus) {
+        if (!x.isPacked())
+          return DnnSupport::no("the CLAP runtime-compiled Softplus kernel "
+                                "requires packed tensors");
+        return DnnSupport::yes("CLAP runtime-compiled CUDA kernel (cuDNN has "
+                               "no Softplus activation)");
+      }
+      if (query.activation.mode == ActivationMode::LeakyReLU ||
+          query.activation.mode == ActivationMode::Abs) {
+        if (x.type == DataType::BFloat16)
+          return DnnSupport::no("cuDNN composes LeakyReLU and Abs from "
+                                "cudnnOpTensor, which has no BFloat16 support");
+        return DnnSupport::yes(
+            "composed from native cuDNN primitives: cudnnOpTensor (MAX/MIN) "
+            "forward, cudnnActivationBackward(RELU) + cudnnOpTensor backward");
+      }
       return DnnSupport::yes(
           query.activation.mode == ActivationMode::SiLU
               ? "cudnnActivation* with CUDNN_ACTIVATION_SWISH (beta = 1)"

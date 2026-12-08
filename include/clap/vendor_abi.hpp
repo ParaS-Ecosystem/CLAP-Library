@@ -30,6 +30,7 @@ enum cudaMemcpyKind : int {
   cudaMemcpyDeviceToDevice = 3
 };
 constexpr int cudaDevAttrComputeCapabilityMajor = 75;
+constexpr int cudaDevAttrComputeCapabilityMinor = 76;
 
 using CUresult = int;
 using CUmodule = void *;
@@ -293,7 +294,10 @@ constexpr int miopenActivationPASTHRU = 0;
 constexpr int miopenActivationLOGISTIC = 1;
 constexpr int miopenActivationTANH = 2;
 constexpr int miopenActivationRELU = 3;
+constexpr int miopenActivationSOFTRELU = 4;
+constexpr int miopenActivationABS = 5;
 constexpr int miopenActivationCLIPPEDRELU = 7;
+constexpr int miopenActivationLEAKYRELU = 8;
 constexpr int miopenActivationELU = 9;
 constexpr int miopenPoolingMax = 0;
 constexpr int miopenPoolingAverage = 1;
@@ -385,7 +389,9 @@ constexpr int dnnl_deconvolution_direct = 0xA;
 constexpr int dnnl_eltwise_relu = 0x20;
 constexpr int dnnl_eltwise_tanh = 0x21;
 constexpr int dnnl_eltwise_elu = 0x22;
+constexpr int dnnl_eltwise_abs = 0x24;
 constexpr int dnnl_eltwise_linear = 0x26;
+constexpr int dnnl_eltwise_soft_relu = 0x27;
 constexpr int dnnl_eltwise_logistic = 0x29;
 constexpr int dnnl_eltwise_swish = 0x2c;
 constexpr int dnnl_eltwise_clip_v2 = 0x2f;

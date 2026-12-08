@@ -147,6 +147,12 @@ miopenActivationMode_t actMode(ActivationMode m) {
     return miopenActivationELU;
   if (m == ActivationMode::ClippedReLU)
     return miopenActivationCLIPPEDRELU;
+  if (m == ActivationMode::LeakyReLU)
+    return miopenActivationLEAKYRELU;
+  if (m == ActivationMode::Softplus)
+    return miopenActivationSOFTRELU;
+  if (m == ActivationMode::Abs)
+    return miopenActivationABS;
   return miopenActivationLOGISTIC;
 }
 struct Act {
@@ -2312,6 +2318,14 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
         return DnnSupport::yes(
             "composed from native MIOpen primitives: LOGISTIC activation + "
             "miopenOpTensor (MIOpen has no SiLU mode)");
+      if (query.activation.mode == ActivationMode::LeakyReLU)
+        return DnnSupport::yes(
+            "miopenActivation* with miopenActivationLEAKYRELU");
+      if (query.activation.mode == ActivationMode::Softplus)
+        return DnnSupport::yes(
+            "miopenActivation* with miopenActivationSOFTRELU");
+      if (query.activation.mode == ActivationMode::Abs)
+        return DnnSupport::yes("miopenActivation* with miopenActivationABS");
       return DnnSupport::yes("miopenActivation*");
 
     case DnnOperation::SoftmaxForward:

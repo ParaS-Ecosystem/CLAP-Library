@@ -94,6 +94,8 @@ const char *modeName(clap::ActivationMode mode) {
     return "LeakyReLU";
   case clap::ActivationMode::Softplus:
     return "Softplus";
+  case clap::ActivationMode::SiLU:
+    return "SiLU";
   default:
     return "Abs";
   }
@@ -123,6 +125,12 @@ void refActivation(clap::ActivationMode mode, double alpha,
       y[i] = static_cast<float>(std::log1p(std::exp(v)));
       dx[i] = static_cast<float>(g / (1.0 + std::exp(-v)));
       break;
+    case clap::ActivationMode::SiLU: {
+      const double sig = 1.0 / (1.0 + std::exp(-v));
+      y[i] = static_cast<float>(v * sig);
+      dx[i] = static_cast<float>(g * sig * (1.0 + v * (1.0 - sig)));
+      break;
+    }
     default:
       y[i] = static_cast<float>(std::fabs(v));
       dx[i] = static_cast<float>(v > 0.0 ? g : -g);
@@ -292,9 +300,9 @@ int main() {
             << clap::executionBackendName(backend->executionBackend())
             << "  caller stream: " << dev.ctx.stream << "\n\n";
 
-  const clap::ActivationMode modes[] = {clap::ActivationMode::LeakyReLU,
-                                        clap::ActivationMode::Softplus,
-                                        clap::ActivationMode::Abs};
+  const clap::ActivationMode modes[] = {
+      clap::ActivationMode::LeakyReLU, clap::ActivationMode::Softplus,
+      clap::ActivationMode::Abs, clap::ActivationMode::SiLU};
 
   for (auto type : {clap::DataType::Float32, clap::DataType::Float16,
                     clap::DataType::BFloat16}) {

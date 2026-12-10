@@ -125,6 +125,19 @@ struct ClapSoftplusBackward {
   }
 };
 
+struct ClapSiluForward {
+  __device__ __forceinline__ float operator()(float x) const {
+    return x / (1.0f + expf(-x));
+  }
+};
+
+struct ClapSiluBackward {
+  __device__ __forceinline__ float operator()(float x, float dy) const {
+    const float s = 1.0f / (1.0f + expf(-x));
+    return dy * s * (1.0f + x * (1.0f - s));
+  }
+};
+
 #define CLAP_UNARY_KERNEL(name, T, Op)                                         \
   extern "C" __global__ void name(const T *x, T *y, long long n, int vec) {    \
     clapUnary<T>(x, y, n, vec, Op());                                          \
@@ -142,6 +155,12 @@ CLAP_UNARY_KERNEL(clap_softplus_forward_bf16, ClapBf16, ClapSoftplusForward)
 CLAP_BINARY_KERNEL(clap_softplus_backward_f32, float, ClapSoftplusBackward)
 CLAP_BINARY_KERNEL(clap_softplus_backward_f16, ClapHalf, ClapSoftplusBackward)
 CLAP_BINARY_KERNEL(clap_softplus_backward_bf16, ClapBf16, ClapSoftplusBackward)
+CLAP_UNARY_KERNEL(clap_silu_forward_f32, float, ClapSiluForward)
+CLAP_UNARY_KERNEL(clap_silu_forward_f16, ClapHalf, ClapSiluForward)
+CLAP_UNARY_KERNEL(clap_silu_forward_bf16, ClapBf16, ClapSiluForward)
+CLAP_BINARY_KERNEL(clap_silu_backward_f32, float, ClapSiluBackward)
+CLAP_BINARY_KERNEL(clap_silu_backward_f16, ClapHalf, ClapSiluBackward)
+CLAP_BINARY_KERNEL(clap_silu_backward_bf16, ClapBf16, ClapSiluBackward)
 )KERNEL";
 }
 

@@ -43,6 +43,11 @@ constexpr int NVRTC_SUCCESS = 0;
 
 using hipError_t = int;
 using hipStream_t = void *;
+using hipModule_t = void *;
+using hipFunction_t = void *;
+using hiprtcResult = int;
+using hiprtcProgram = void *;
+constexpr int HIPRTC_SUCCESS = 0;
 enum hipMemcpyKind : int {
   hipMemcpyHostToDevice = 1,
   hipMemcpyDeviceToHost = 2,

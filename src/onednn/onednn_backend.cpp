@@ -207,12 +207,18 @@ dnnl_alg_kind_t act_alg(ActivationMode m) {
     return dnnl_eltwise_elu;
   if (m == ActivationMode::ClippedReLU)
     return dnnl_eltwise_clip_v2;
+  if (m == ActivationMode::LeakyReLU)
+    return dnnl_eltwise_relu;
+  if (m == ActivationMode::Softplus)
+    return dnnl_eltwise_soft_relu;
+  if (m == ActivationMode::Abs)
+    return dnnl_eltwise_abs;
   return dnnl_eltwise_tanh;
 }
 float act_alpha(const ActivationDesc &a) {
-  if (a.mode == ActivationMode::SiLU)
+  if (a.mode == ActivationMode::SiLU || a.mode == ActivationMode::Softplus)
     return 1.0f;
-  if (a.mode == ActivationMode::ClippedReLU)
+  if (a.mode == ActivationMode::ClippedReLU || a.mode == ActivationMode::Abs)
     return 0.0f;
   return (float)a.alpha;
 }

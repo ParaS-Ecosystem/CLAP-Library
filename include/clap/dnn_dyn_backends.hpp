@@ -536,6 +536,33 @@ extern abi::hipError_t (*p_hipMemsetAsync)(void *, int, std::size_t,
 extern abi::hipError_t (*p_hipMallocAsync)(void **, std::size_t,
                                            abi::hipStream_t);
 extern abi::hipError_t (*p_hipFreeAsync)(void *, abi::hipStream_t);
+
+extern abi::hipError_t (*p_hipModuleLoadData)(abi::hipModule_t *, const void *);
+extern abi::hipError_t (*p_hipModuleGetFunction)(abi::hipFunction_t *,
+                                                 abi::hipModule_t,
+                                                 const char *);
+extern abi::hipError_t (*p_hipModuleLaunchKernel)(abi::hipFunction_t, unsigned,
+                                                  unsigned, unsigned, unsigned,
+                                                  unsigned, unsigned, unsigned,
+                                                  abi::hipStream_t, void **,
+                                                  void **);
+extern abi::hipError_t (*p_hipModuleUnload)(abi::hipModule_t);
+
+extern abi::hiprtcResult (*p_hiprtcCreateProgram)(abi::hiprtcProgram *,
+                                                  const char *, const char *,
+                                                  int, const char *const *,
+                                                  const char *const *);
+extern abi::hiprtcResult (*p_hiprtcCompileProgram)(abi::hiprtcProgram, int,
+                                                   const char *const *);
+extern abi::hiprtcResult (*p_hiprtcGetCodeSize)(abi::hiprtcProgram,
+                                                std::size_t *);
+extern abi::hiprtcResult (*p_hiprtcGetCode)(abi::hiprtcProgram, char *);
+extern abi::hiprtcResult (*p_hiprtcDestroyProgram)(abi::hiprtcProgram *);
+extern abi::hiprtcResult (*p_hiprtcGetProgramLogSize)(abi::hiprtcProgram,
+                                                      std::size_t *);
+extern abi::hiprtcResult (*p_hiprtcGetProgramLog)(abi::hiprtcProgram, char *);
+
+bool loadHipJit();
 extern abi::miopenStatus_t (*p_miopenSetStream)(abi::miopenHandle_t,
                                                 abi::hipStream_t);
 extern abi::miopenStatus_t (*p_miopenSetTensorDescriptor)(

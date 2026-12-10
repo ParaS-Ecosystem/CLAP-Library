@@ -209,6 +209,17 @@ DEF(p_hipMemcpyAsync);
 DEF(p_hipMemsetAsync);
 DEF(p_hipMallocAsync);
 DEF(p_hipFreeAsync);
+DEF(p_hipModuleLoadData);
+DEF(p_hipModuleGetFunction);
+DEF(p_hipModuleLaunchKernel);
+DEF(p_hipModuleUnload);
+DEF(p_hiprtcCreateProgram);
+DEF(p_hiprtcCompileProgram);
+DEF(p_hiprtcGetCodeSize);
+DEF(p_hiprtcGetCode);
+DEF(p_hiprtcDestroyProgram);
+DEF(p_hiprtcGetProgramLogSize);
+DEF(p_hiprtcGetProgramLog);
 DEF(p_miopenSetStream);
 DEF(p_miopenSetTensorDescriptor);
 DEF(p_miopenCreate);
@@ -295,8 +306,10 @@ void *hip_lib = nullptr;
 void *miopen_lib = nullptr;
 void *cuda_driver_lib = nullptr;
 void *nvrtc_lib = nullptr;
+void *hiprtc_lib = nullptr;
 bool one_done = false, cuda_done = false, hip_done = false,
-     cuda_jit_done = false;
+     cuda_jit_done = false, hip_jit_done = false;
+bool hip_jit_ok = false;
 bool one_graph = false, miopen_t5 = false, miopen_mha = false;
 std::mutex jit_mutex;
 std::string error_text;
@@ -716,6 +729,43 @@ bool loadHipAndMiopen() {
   SO(miopenDestroyProblem);
   miopen_mha = ok;
 #undef SO
+  return true;
+}
+
+bool loadHipJit() {
+  std::lock_guard<std::mutex> lock(jit_mutex);
+  if (hip_jit_done)
+    return hip_jit_ok;
+  hip_jit_done = true;
+
+  if (!loadHipAndMiopen())
+    return false;
+
+#define SH(x)                                                                  \
+  if (!sym(hip_lib, #x, p_##x))                                                \
+  return false
+  SH(hipModuleLoadData);
+  SH(hipModuleGetFunction);
+  SH(hipModuleLaunchKernel);
+  SH(hipModuleUnload);
+#undef SH
+
+  hiprtc_lib = open_any({"libhiprtc.so", "libhiprtc.so.7", "libhiprtc.so.6"});
+  void *rtc = hiprtc_lib ? hiprtc_lib : hip_lib;
+
+#define SR(x)                                                                  \
+  if (!sym(rtc, #x, p_##x))                                                    \
+  return false
+  SR(hiprtcCreateProgram);
+  SR(hiprtcCompileProgram);
+  SR(hiprtcGetCodeSize);
+  SR(hiprtcGetCode);
+  SR(hiprtcDestroyProgram);
+  SR(hiprtcGetProgramLogSize);
+  SR(hiprtcGetProgramLog);
+#undef SR
+
+  hip_jit_ok = true;
   return true;
 }
 

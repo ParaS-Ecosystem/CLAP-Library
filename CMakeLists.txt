@@ -208,6 +208,11 @@ if(BUILD_DNN_EXAMPLES)
         convolution/convolution_transpose_backward
         validation/dnn_transposed_conv_validation
         validation/dnn_dropout_validation
+
+        activation/leaky_relu
+        activation/softplus
+        activation/abs
+        validation/dnn_activation_ext_validation
     )
 
     foreach(rel IN LISTS CLAP_DNN_EXAMPLES)

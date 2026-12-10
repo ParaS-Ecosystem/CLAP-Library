@@ -19,6 +19,7 @@
 #include "clap/dnn_dyn_backends.hpp"
 
 #include "clap/dnn_contract_utils.hpp"
+#include "clap/dnn_eltwise_kernels.hpp"
 
 #include <algorithm>
 #include <climits>
@@ -147,6 +148,12 @@ miopenActivationMode_t actMode(ActivationMode m) {
     return miopenActivationELU;
   if (m == ActivationMode::ClippedReLU)
     return miopenActivationCLIPPEDRELU;
+  if (m == ActivationMode::LeakyReLU)
+    return miopenActivationLEAKYRELU;
+  if (m == ActivationMode::Softplus)
+    return miopenActivationSOFTRELU;
+  if (m == ActivationMode::Abs)
+    return miopenActivationABS;
   return miopenActivationLOGISTIC;
 }
 struct Act {
@@ -337,6 +344,133 @@ void forwardConvolution(ConvAlgoCache &cache, const ExecutionContext &ctx,
             h, &a, Xd.v, x, Wd.v, w, cd.v, algo, &b, Yd.v, y, ws, bytes);
       });
 }
+const char *hipHalfConversions() {
+  return R"KERNEL(
+__device__ __forceinline__ float clapHalfToFloat(unsigned short h) {
+  return (float)__builtin_bit_cast(_Float16, h);
+}
+
+__device__ __forceinline__ unsigned short clapFloatToHalf(float f) {
+  return __builtin_bit_cast(unsigned short, (_Float16)f);
+}
+
+__device__ __forceinline__ float clapBitsToFloat(unsigned int u) {
+  return __builtin_bit_cast(float, u);
+}
+
+__device__ __forceinline__ unsigned int clapFloatToBits(float f) {
+  return __builtin_bit_cast(unsigned int, f);
+}
+)KERNEL";
+}
+struct EltwiseModule {
+  hipModule_t module = nullptr;
+  std::map<std::string, hipFunction_t> functions;
+};
+using EltwiseModules = std::map<int, EltwiseModule>;
+hipModule_t compileEltwiseModule() {
+  if (!dnn_dyn::loadHipJit())
+    throw DnnUnsupportedError(
+        std::string("CLAP_DNN MIOpen: HIP runtime compilation is "
+                    "unavailable: ") +
+        dnn_dyn::lastError());
+  const std::string source =
+      std::string(hipHalfConversions()) + dnn_kernels::eltwiseKernelSource();
+  const char *opts[] = {"-O3"};
+  hiprtcProgram prog = nullptr;
+  if (dnn_dyn::p_hiprtcCreateProgram(&prog, source.c_str(), "clap_eltwise.hip",
+                                     0, nullptr, nullptr) != HIPRTC_SUCCESS)
+    throw std::runtime_error("hiprtcCreateProgram failed for the CLAP "
+                             "elementwise kernels");
+  if (dnn_dyn::p_hiprtcCompileProgram(prog, 1, opts) != HIPRTC_SUCCESS) {
+    std::size_t log_size = 0;
+    dnn_dyn::p_hiprtcGetProgramLogSize(prog, &log_size);
+    std::vector<char> log(log_size + 1, '\0');
+    if (log_size)
+      dnn_dyn::p_hiprtcGetProgramLog(prog, log.data());
+    dnn_dyn::p_hiprtcDestroyProgram(&prog);
+    throw std::runtime_error(
+        std::string("hiprtc compilation of the CLAP elementwise kernels "
+                    "failed: ") +
+        log.data());
+  }
+  std::size_t code_size = 0;
+  std::vector<char> code;
+  if (dnn_dyn::p_hiprtcGetCodeSize(prog, &code_size) == HIPRTC_SUCCESS &&
+      code_size) {
+    code.resize(code_size);
+    if (dnn_dyn::p_hiprtcGetCode(prog, code.data()) != HIPRTC_SUCCESS)
+      code.clear();
+  }
+  dnn_dyn::p_hiprtcDestroyProgram(&prog);
+  if (code.empty())
+    throw std::runtime_error("hiprtcGetCode failed for the CLAP elementwise "
+                             "kernels");
+  hipModule_t module = nullptr;
+  checkHip(dnn_dyn::p_hipModuleLoadData(&module, code.data()),
+           "hipModuleLoadData(CLAP elementwise kernels)");
+  return module;
+}
+hipFunction_t eltwiseFunction(EltwiseModules &modules,
+                              const std::string &name) {
+  int device = 0;
+  checkHip(dnn_dyn::p_hipGetDevice(&device), "hipGetDevice");
+  EltwiseModule &m = modules[device];
+  if (!m.module)
+    m.module = compileEltwiseModule();
+  const auto it = m.functions.find(name);
+  if (it != m.functions.end())
+    return it->second;
+  hipFunction_t f = nullptr;
+  checkHip(dnn_dyn::p_hipModuleGetFunction(&f, m.module, name.c_str()),
+           "hipModuleGetFunction");
+  m.functions.emplace(name, f);
+  return f;
+}
+const char *eltwiseSuffix(DataType type) {
+  switch (type) {
+  case DataType::Float32:
+    return "f32";
+  case DataType::Float16:
+    return "f16";
+  case DataType::BFloat16:
+    return "bf16";
+  }
+  return "f32";
+}
+bool aligned16(const void *p) {
+  return (reinterpret_cast<std::uintptr_t>(p) & 15u) == 0;
+}
+void launchEltwise(EltwiseModules &modules, const char *op, DataType type,
+                   const ExecutionContext &ctx, const void *a, const void *b,
+                   void *out, std::size_t n) {
+  const std::string name =
+      std::string("clap_") + op + "_" + eltwiseSuffix(type);
+  hipFunction_t f = eltwiseFunction(modules, name);
+  long long count = static_cast<long long>(n);
+  int vec = aligned16(a) && aligned16(out) && (!b || aligned16(b)) ? 1 : 0;
+  const long long per = 16 / static_cast<long long>(dataTypeSize(type));
+  const long long items = vec ? std::max(count / per, count % per) : count;
+  const long long blocks =
+      std::min<long long>(std::max<long long>((items + 255) / 256, 1), 65535);
+  void *pa = const_cast<void *>(a);
+  void *pb = const_cast<void *>(b);
+  void *po = out;
+  void *unary[] = {&pa, &po, &count, &vec};
+  void *binary[] = {&pa, &pb, &po, &count, &vec};
+  checkHip(dnn_dyn::p_hipModuleLaunchKernel(f, static_cast<unsigned>(blocks), 1,
+                                            1, 256, 1, 1, 0, ctx.stream,
+                                            b ? binary : unary, nullptr),
+           "hipModuleLaunchKernel");
+}
+bool packedSameType(std::initializer_list<const TensorDesc *> tensors) {
+  const TensorDesc *first = *tensors.begin();
+  for (const TensorDesc *t : tensors) {
+    if (!t->isPacked() || t->type != first->type)
+      return false;
+  }
+  return true;
+}
 } // namespace
 
 namespace miopen_detail {
@@ -409,9 +543,13 @@ struct MiOpenBackend::NativeState {
   std::map<int, void *> mha_constants;
   ConvAlgoCache conv_algos;
   miopen_detail::DropoutCache dropouts;
+  EltwiseModules eltwise;
 
   ~NativeState() {
     mha.clear();
+    for (auto &m : eltwise)
+      if (m.second.module && dnn_dyn::p_hipModuleUnload)
+        dnn_dyn::p_hipModuleUnload(m.second.module);
     for (auto &d : dropouts) {
       if (d.second.desc && dnn_dyn::p_miopenDestroyDropoutDescriptor)
         dnn_dyn::p_miopenDestroyDropoutDescriptor(d.second.desc);
@@ -1194,6 +1332,14 @@ void MiOpenBackend::activationForward(const ActivationDesc &a,
                                       const ExecutionContext &ctx) {
   requireRocm(ctx, "activationForward");
   dnn_contract::requireSameShape(xd, yd, "activationForward");
+  if (a.mode == ActivationMode::SiLU && packedSameType({&xd, &yd})) {
+    std::lock_guard<std::recursive_mutex> lock(native_->mutex);
+    dnn_contract::trace("ROCM", "activationForward(SiLU)",
+                        "CLAP runtime-compiled HIP kernel");
+    launchEltwise(native_->eltwise, "silu_forward", xd.type, ctx, x, nullptr, y,
+                  xd.elements());
+    return;
+  }
   Handle h(native_->mutex, native_->handles, ctx);
   Tensor Xd(xd), Yd(yd);
   Act ad(a);
@@ -1229,6 +1375,14 @@ void MiOpenBackend::activationBackward(const ActivationDesc &a,
   requireRocm(ctx, "activationBackward");
   dnn_contract::requireSameShape(xd, dyd, "activationBackward");
   dnn_contract::requireSameShape(xd, dxd, "activationBackward");
+  if (a.mode == ActivationMode::SiLU && packedSameType({&xd, &dyd, &dxd})) {
+    std::lock_guard<std::recursive_mutex> lock(native_->mutex);
+    dnn_contract::trace("ROCM", "activationBackward(SiLU)",
+                        "CLAP runtime-compiled HIP kernel");
+    launchEltwise(native_->eltwise, "silu_backward", xd.type, ctx, x, dy, dx,
+                  xd.elements());
+    return;
+  }
   Handle h(native_->mutex, native_->handles, ctx);
   Scratch scratch(ctx);
   Tensor Xd(xd), DYd(dyd), DXd(dxd);
@@ -2308,10 +2462,25 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
     switch (query.operation) {
     case DnnOperation::ActivationForward:
     case DnnOperation::ActivationBackward:
-      if (query.activation.mode == ActivationMode::SiLU)
+      if (query.activation.mode == ActivationMode::SiLU) {
+        if (x.isPacked())
+          return DnnSupport::yes("CLAP runtime-compiled HIP kernel (MIOpen "
+                                 "has no SiLU mode)");
+        if (x.type == DataType::BFloat16)
+          return DnnSupport::no("strided BFloat16 SiLU needs miopenOpTensor, "
+                                "which has no BFloat16 kernel");
         return DnnSupport::yes(
             "composed from native MIOpen primitives: LOGISTIC activation + "
             "miopenOpTensor (MIOpen has no SiLU mode)");
+      }
+      if (query.activation.mode == ActivationMode::LeakyReLU)
+        return DnnSupport::yes(
+            "miopenActivation* with miopenActivationLEAKYRELU");
+      if (query.activation.mode == ActivationMode::Softplus)
+        return DnnSupport::yes(
+            "miopenActivation* with miopenActivationSOFTRELU");
+      if (query.activation.mode == ActivationMode::Abs)
+        return DnnSupport::yes("miopenActivation* with miopenActivationABS");
       return DnnSupport::yes("miopenActivation*");
 
     case DnnOperation::SoftmaxForward:

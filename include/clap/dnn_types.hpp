@@ -33,7 +33,17 @@ enum class DataType { Float32, Float16, BFloat16 };
 
 enum class TensorLayout { NCHW, Strided, NHWC };
 
-enum class ActivationMode { ReLU, Sigmoid, Tanh, SiLU, ELU, ClippedReLU };
+enum class ActivationMode {
+  ReLU,
+  Sigmoid,
+  Tanh,
+  SiLU,
+  ELU,
+  ClippedReLU,
+  LeakyReLU,
+  Softplus,
+  Abs
+};
 
 enum class PoolingMode { Max, Average, AverageExcludePadding };
 

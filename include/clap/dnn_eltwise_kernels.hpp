@@ -138,6 +138,12 @@ struct ClapSiluBackward {
   }
 };
 
+struct ClapReluBackward {
+  __device__ __forceinline__ float operator()(float x, float dy) const {
+    return x > 0.0f ? dy : 0.0f;
+  }
+};
+
 #define CLAP_UNARY_KERNEL(name, T, Op)                                         \
   extern "C" __global__ void name(const T *x, T *y, long long n, int vec) {    \
     clapUnary<T>(x, y, n, vec, Op());                                          \
@@ -161,6 +167,7 @@ CLAP_UNARY_KERNEL(clap_silu_forward_bf16, ClapBf16, ClapSiluForward)
 CLAP_BINARY_KERNEL(clap_silu_backward_f32, float, ClapSiluBackward)
 CLAP_BINARY_KERNEL(clap_silu_backward_f16, ClapHalf, ClapSiluBackward)
 CLAP_BINARY_KERNEL(clap_silu_backward_bf16, ClapBf16, ClapSiluBackward)
+CLAP_BINARY_KERNEL(clap_relu_backward_f16, ClapHalf, ClapReluBackward)
 )KERNEL";
 }
 

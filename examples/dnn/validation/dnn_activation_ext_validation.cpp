@@ -96,6 +96,8 @@ const char *modeName(clap::ActivationMode mode) {
     return "Softplus";
   case clap::ActivationMode::SiLU:
     return "SiLU";
+  case clap::ActivationMode::ReLU:
+    return "ReLU";
   default:
     return "Abs";
   }
@@ -124,6 +126,10 @@ void refActivation(clap::ActivationMode mode, double alpha,
     case clap::ActivationMode::Softplus:
       y[i] = static_cast<float>(std::log1p(std::exp(v)));
       dx[i] = static_cast<float>(g / (1.0 + std::exp(-v)));
+      break;
+    case clap::ActivationMode::ReLU:
+      y[i] = static_cast<float>(v > 0.0 ? v : 0.0);
+      dx[i] = static_cast<float>(v > 0.0 ? g : 0.0);
       break;
     case clap::ActivationMode::SiLU: {
       const double sig = 1.0 / (1.0 + std::exp(-v));
@@ -353,6 +359,39 @@ int main() {
   repeat.repeats = 20;
   repeat.label = "20 repeat calls";
   runCase(*backend, dev, repeat);
+
+  for (auto shape :
+       {std::vector<std::int64_t>{2, 3, 7}, std::vector<std::int64_t>{1027}}) {
+    Case relu;
+    relu.mode = clap::ActivationMode::ReLU;
+    relu.type = clap::DataType::Float16;
+    relu.dims = shape;
+    runCase(*backend, dev, relu);
+  }
+
+  Case relu_unaligned;
+  relu_unaligned.mode = clap::ActivationMode::ReLU;
+  relu_unaligned.type = clap::DataType::Float16;
+  relu_unaligned.dims = std::vector<std::int64_t>{1027};
+  relu_unaligned.offset = 1;
+  relu_unaligned.label = "unaligned";
+  runCase(*backend, dev, relu_unaligned);
+
+  Case relu_strided;
+  relu_strided.mode = clap::ActivationMode::ReLU;
+  relu_strided.type = clap::DataType::Float16;
+  relu_strided.dims = std::vector<std::int64_t>{2, 3, 4};
+  relu_strided.strides = std::vector<std::int64_t>{24, 8, 2};
+  relu_strided.label = "strided";
+  runCase(*backend, dev, relu_strided);
+
+  Case relu_repeat;
+  relu_repeat.mode = clap::ActivationMode::ReLU;
+  relu_repeat.type = clap::DataType::Float16;
+  relu_repeat.dims = std::vector<std::int64_t>{1027};
+  relu_repeat.repeats = 20;
+  relu_repeat.label = "20 repeat calls";
+  runCase(*backend, dev, relu_repeat);
 
   for (auto mode : modes) {
     Case c;

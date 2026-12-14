@@ -1383,6 +1383,15 @@ void MiOpenBackend::activationBackward(const ActivationDesc &a,
                   xd.elements());
     return;
   }
+  if (a.mode == ActivationMode::ReLU && xd.type == DataType::Float16 &&
+      packedSameType({&xd, &dyd, &dxd})) {
+    std::lock_guard<std::recursive_mutex> lock(native_->mutex);
+    dnn_contract::trace("ROCM", "activationBackward(ReLU Float16)",
+                        "CLAP runtime-compiled HIP kernel");
+    launchEltwise(native_->eltwise, "relu_backward", xd.type, ctx, x, dy, dx,
+                  xd.elements());
+    return;
+  }
   Handle h(native_->mutex, native_->handles, ctx);
   Scratch scratch(ctx);
   Tensor Xd(xd), DYd(dyd), DXd(dxd);
@@ -2473,6 +2482,11 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
             "composed from native MIOpen primitives: LOGISTIC activation + "
             "miopenOpTensor (MIOpen has no SiLU mode)");
       }
+      if (query.operation == DnnOperation::ActivationBackward &&
+          query.activation.mode == ActivationMode::ReLU &&
+          x.type == DataType::Float16 && x.isPacked())
+        return DnnSupport::yes("CLAP runtime-compiled HIP kernel for packed "
+                               "Float16 ReLU backward");
       if (query.activation.mode == ActivationMode::LeakyReLU)
         return DnnSupport::yes(
             "miopenActivation* with miopenActivationLEAKYRELU");

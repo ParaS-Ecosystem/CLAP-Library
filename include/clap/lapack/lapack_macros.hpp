@@ -90,6 +90,11 @@
 #define clap_LAPACKE_ctrtrs clap::dyn_lapack::p_LAPACKE_ctrtrs
 #define clap_LAPACKE_ztrtrs clap::dyn_lapack::p_LAPACKE_ztrtrs
 
+#define clap_LAPACKE_sormqr clap::dyn_lapack::p_LAPACKE_sormqr
+#define clap_LAPACKE_dormqr clap::dyn_lapack::p_LAPACKE_dormqr
+#define clap_LAPACKE_cunmqr clap::dyn_lapack::p_LAPACKE_cunmqr
+#define clap_LAPACKE_zunmqr clap::dyn_lapack::p_LAPACKE_zunmqr
+
 #define LAPACK_ROW_MAJOR 101
 #define LAPACK_COL_MAJOR 102
 
@@ -209,6 +214,20 @@
 #define clap_cusolverDnCCgels clap::dyn_lapack::p_cusolverDnCCgels
 #define clap_cusolverDnZZgels clap::dyn_lapack::p_cusolverDnZZgels
 
+#define clap_cusolverDnSormqr_bufferSize                                       \
+  clap::dyn_lapack::p_cusolverDnSormqr_bufferSize
+#define clap_cusolverDnDormqr_bufferSize                                       \
+  clap::dyn_lapack::p_cusolverDnDormqr_bufferSize
+#define clap_cusolverDnCunmqr_bufferSize                                       \
+  clap::dyn_lapack::p_cusolverDnCunmqr_bufferSize
+#define clap_cusolverDnZunmqr_bufferSize                                       \
+  clap::dyn_lapack::p_cusolverDnZunmqr_bufferSize
+
+#define clap_cusolverDnSormqr clap::dyn_lapack::p_cusolverDnSormqr
+#define clap_cusolverDnDormqr clap::dyn_lapack::p_cusolverDnDormqr
+#define clap_cusolverDnCunmqr clap::dyn_lapack::p_cusolverDnCunmqr
+#define clap_cusolverDnZunmqr clap::dyn_lapack::p_cusolverDnZunmqr
+
 #define clap_rocsolver_sgetrf clap::dyn_lapack::p_rocsolver_sgetrf
 #define clap_rocsolver_dgetrf clap::dyn_lapack::p_rocsolver_dgetrf
 #define clap_rocsolver_cgetrf clap::dyn_lapack::p_rocsolver_cgetrf
@@ -268,3 +287,8 @@
 #define clap_rocsolver_dgels clap::dyn_lapack::p_rocsolver_dgels
 #define clap_rocsolver_cgels clap::dyn_lapack::p_rocsolver_cgels
 #define clap_rocsolver_zgels clap::dyn_lapack::p_rocsolver_zgels
+
+#define clap_rocsolver_sormqr clap::dyn_lapack::p_rocsolver_sormqr
+#define clap_rocsolver_dormqr clap::dyn_lapack::p_rocsolver_dormqr
+#define clap_rocsolver_cunmqr clap::dyn_lapack::p_rocsolver_cunmqr
+#define clap_rocsolver_zunmqr clap::dyn_lapack::p_rocsolver_zunmqr

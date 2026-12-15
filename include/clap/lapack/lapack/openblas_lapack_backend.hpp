@@ -219,6 +219,24 @@ public:
               lapack_int n, lapack_int nrhs, const lapack_complex_double *A,
               lapack_int lda, lapack_complex_double *B, lapack_int ldb,
               lapack_int *info) override;
+
+  void sormqr(Layout layout, Side side, Transpose trans, lapack_int m,
+              lapack_int n, lapack_int k, const float *a, lapack_int lda,
+              const float *tau, float *c, lapack_int ldc, int *info) override;
+
+  void dormqr(Layout layout, Side side, Transpose trans, lapack_int m,
+              lapack_int n, lapack_int k, const double *a, lapack_int lda,
+              const double *tau, double *c, lapack_int ldc, int *info) override;
+
+  void cunmqr(Layout layout, Side side, Transpose trans, lapack_int m,
+              lapack_int n, lapack_int k, const lapack_complex_float *a,
+              lapack_int lda, const lapack_complex_float *tau,
+              lapack_complex_float *c, lapack_int ldc, int *info) override;
+
+  void zunmqr(Layout layout, Side side, Transpose trans, lapack_int m,
+              lapack_int n, lapack_int k, const lapack_complex_double *a,
+              lapack_int lda, const lapack_complex_double *tau,
+              lapack_complex_double *c, lapack_int ldc, int *info) override;
 };
 
 } // namespace clap

@@ -23,23 +23,27 @@
 #include <iostream>
 #include <stdexcept>
 #include <vector>
+#include <algorithm>
 
 namespace clap {
 
 using detail::checked_call;
 
 static int to_cusolver_uplo(Uplo u) { return (u == Uplo::Upper) ? 1 : 0; }
+static cublasSideMode_t to_cusolver_side(Side side) {
+  return (side == Side::Left) ? CUBLAS_SIDE_LEFT : CUBLAS_SIDE_RIGHT;
+}
 
-static int to_cusolver_trans(Transpose t) {
+static cublasOperation_t to_cusolver_trans(Transpose t) {
   switch (t) {
   case Transpose::NoTrans:
-    return 0;
+    return CUBLAS_OP_N;
   case Transpose::Trans:
-    return 1;
+    return CUBLAS_OP_T;
   case Transpose::ConjTrans:
-    return 2;
+    return CUBLAS_OP_C;
   }
-  return 0;
+  throw("Invalid transpose argument.\n");
 }
 
 static int to_cusolver_job(Job j) { return (j == Job::Vec) ? 1 : 0; }
@@ -262,6 +266,26 @@ const auto clap_cusolverDnCCgels = checked_call(
     dyn_lapack::p_cusolverDnCCgels, check_cusolver, "cusolverDnCCgels");
 const auto clap_cusolverDnZZgels = checked_call(
     dyn_lapack::p_cusolverDnZZgels, check_cusolver, "cusolverDnZZgels");
+const auto clap_cusolverDnSormqr_bufferSize =
+    checked_call(dyn_lapack::p_cusolverDnSormqr_bufferSize, check_cusolver,
+                 "cusolverDnSormqr_bufferSize");
+const auto clap_cusolverDnDormqr_bufferSize =
+    checked_call(dyn_lapack::p_cusolverDnDormqr_bufferSize, check_cusolver,
+                 "cusolverDnDormqr_bufferSize");
+const auto clap_cusolverDnCunmqr_bufferSize =
+    checked_call(dyn_lapack::p_cusolverDnCunmqr_bufferSize, check_cusolver,
+                 "cusolverDnCunmqr_bufferSize");
+const auto clap_cusolverDnZunmqr_bufferSize =
+    checked_call(dyn_lapack::p_cusolverDnZunmqr_bufferSize, check_cusolver,
+                 "cusolverDnZunmqr_bufferSize");
+const auto clap_cusolverDnSormqr = checked_call(
+    dyn_lapack::p_cusolverDnSormqr, check_cusolver, "cusolverDnSormqr");
+const auto clap_cusolverDnDormqr = checked_call(
+    dyn_lapack::p_cusolverDnDormqr, check_cusolver, "cusolverDnDormqr");
+const auto clap_cusolverDnCunmqr = checked_call(
+    dyn_lapack::p_cusolverDnCunmqr, check_cusolver, "cusolverDnCunmqr");
+const auto clap_cusolverDnZunmqr = checked_call(
+    dyn_lapack::p_cusolverDnZunmqr, check_cusolver, "cusolverDnZunmqr");
 
 template <>
 void CuSolverBackend::getrf_impl<float>(int m, int n, float *A, int lda,
@@ -2398,6 +2422,373 @@ void CuSolverBackend::heev_impl<cuDoubleComplex, double>(Job jobz, Uplo uplo,
   clap_cudaFree(d_info);
 }
 
+template <>
+void CuSolverBackend::ormqr_impl<float>(Side side, Transpose t, int m, int n,
+                                        int k, const float *A, int lda,
+                                        const float *tau, float *C, int ldc,
+                                        int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (t != Transpose::NoTrans && t != Transpose::Trans) {
+    *info = -2;
+    return;
+  }
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  int nq = (side == Side::Left) ? m : n;
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(float);
+  size_t szTau = (size_t)k * sizeof(float);
+  size_t szC = (size_t)ldc * n * sizeof(float);
+
+  float *dA = nullptr;
+  float *d_tau = nullptr;
+  float *dC = nullptr;
+  float *d_work = nullptr;
+  int *d_info = nullptr;
+  int lwork = 0;
+
+  cublasSideMode_t side_i = to_cusolver_side(side);
+  cublasOperation_t trans_i = to_cusolver_trans(t);
+
+  clap_cudaMalloc((void **)&dA, szA);
+  clap_cudaMalloc((void **)&d_tau, szTau);
+  clap_cudaMalloc((void **)&dC, szC);
+  clap_cudaMalloc((void **)&d_info, sizeof(int));
+
+  clap_cudaMemcpy(dA, A, szA, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(d_tau, tau, szTau, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(dC, C, szC, cudaMemcpyHostToDevice);
+
+  clap_cusolverDnSormqr_bufferSize(m_handle, side_i, trans_i, m, n, k, dA, lda,
+                                   d_tau, dC, ldc, &lwork);
+
+  clap_cudaMalloc((void **)&d_work, (size_t)std::max(1, lwork) * sizeof(float));
+
+  clap_cusolverDnSormqr(m_handle, side_i, trans_i, m, n, k, dA, lda, d_tau, dC,
+                        ldc, d_work, lwork, d_info);
+
+  clap_cudaDeviceSynchronize();
+
+  clap_cudaMemcpy(C, dC, szC, cudaMemcpyDeviceToHost);
+  clap_cudaMemcpy(info, d_info, sizeof(int), cudaMemcpyDeviceToHost);
+
+  clap_cudaFree(dA);
+  clap_cudaFree(d_tau);
+  clap_cudaFree(dC);
+  clap_cudaFree(d_work);
+  clap_cudaFree(d_info);
+}
+
+template <>
+void CuSolverBackend::ormqr_impl<double>(Side side, Transpose t, int m, int n,
+                                         int k, const double *A, int lda,
+                                         const double *tau, double *C, int ldc,
+                                         int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (t != Transpose::NoTrans && t != Transpose::Trans) {
+    *info = -2;
+    return;
+  }
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  int nq = (side == Side::Left) ? m : n;
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(double);
+  size_t szTau = (size_t)k * sizeof(double);
+  size_t szC = (size_t)ldc * n * sizeof(double);
+
+  double *dA = nullptr;
+  double *d_tau = nullptr;
+  double *dC = nullptr;
+  double *d_work = nullptr;
+  int *d_info = nullptr;
+  int lwork = 0;
+
+  cublasSideMode_t side_i = to_cusolver_side(side);
+  cublasOperation_t trans_i = to_cusolver_trans(t);
+
+  clap_cudaMalloc((void **)&dA, szA);
+  clap_cudaMalloc((void **)&d_tau, szTau);
+  clap_cudaMalloc((void **)&dC, szC);
+  clap_cudaMalloc((void **)&d_info, sizeof(int));
+
+  clap_cudaMemcpy(dA, A, szA, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(d_tau, tau, szTau, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(dC, C, szC, cudaMemcpyHostToDevice);
+
+  clap_cusolverDnDormqr_bufferSize(m_handle, side_i, trans_i, m, n, k, dA, lda,
+                                   d_tau, dC, ldc, &lwork);
+
+  clap_cudaMalloc((void **)&d_work,
+                  (size_t)std::max(1, lwork) * sizeof(double));
+
+  clap_cusolverDnDormqr(m_handle, side_i, trans_i, m, n, k, dA, lda, d_tau, dC,
+                        ldc, d_work, lwork, d_info);
+
+  clap_cudaDeviceSynchronize();
+
+  clap_cudaMemcpy(C, dC, szC, cudaMemcpyDeviceToHost);
+  clap_cudaMemcpy(info, d_info, sizeof(int), cudaMemcpyDeviceToHost);
+
+  clap_cudaFree(dA);
+  clap_cudaFree(d_tau);
+  clap_cudaFree(dC);
+  clap_cudaFree(d_work);
+  clap_cudaFree(d_info);
+}
+
+template <>
+void CuSolverBackend::unmqr_impl<cuComplex>(Side side, Transpose t, int m,
+                                            int n, int k, const cuComplex *A,
+                                            int lda, const cuComplex *tau,
+                                            cuComplex *C, int ldc, int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (t != Transpose::NoTrans && t != Transpose::ConjTrans) {
+    *info = -2;
+    return;
+  }
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  int nq = (side == Side::Left) ? m : n;
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(cuComplex);
+  size_t szTau = (size_t)k * sizeof(cuComplex);
+  size_t szC = (size_t)ldc * n * sizeof(cuComplex);
+
+  cuComplex *dA = nullptr;
+  cuComplex *d_tau = nullptr;
+  cuComplex *dC = nullptr;
+  cuComplex *d_work = nullptr;
+  int *d_info = nullptr;
+  int lwork = 0;
+
+  cublasSideMode_t side_i = to_cusolver_side(side);
+  cublasOperation_t trans_i = to_cusolver_trans(t);
+
+  clap_cudaMalloc((void **)&dA, szA);
+  clap_cudaMalloc((void **)&d_tau, szTau);
+  clap_cudaMalloc((void **)&dC, szC);
+  clap_cudaMalloc((void **)&d_info, sizeof(int));
+
+  clap_cudaMemcpy(dA, A, szA, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(d_tau, tau, szTau, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(dC, C, szC, cudaMemcpyHostToDevice);
+
+  clap_cusolverDnCunmqr_bufferSize(m_handle, side_i, trans_i, m, n, k, dA, lda,
+                                   d_tau, dC, ldc, &lwork);
+
+  clap_cudaMalloc((void **)&d_work,
+                  (size_t)std::max(1, lwork) * sizeof(cuComplex));
+
+  clap_cusolverDnCunmqr(m_handle, side_i, trans_i, m, n, k, dA, lda, d_tau, dC,
+                        ldc, d_work, lwork, d_info);
+
+  clap_cudaDeviceSynchronize();
+
+  clap_cudaMemcpy(C, dC, szC, cudaMemcpyDeviceToHost);
+  clap_cudaMemcpy(info, d_info, sizeof(int), cudaMemcpyDeviceToHost);
+
+  clap_cudaFree(dA);
+  clap_cudaFree(d_tau);
+  clap_cudaFree(dC);
+  clap_cudaFree(d_work);
+  clap_cudaFree(d_info);
+}
+
+template <>
+void CuSolverBackend::unmqr_impl<cuDoubleComplex>(
+    Side side, Transpose t, int m, int n, int k, const cuDoubleComplex *A,
+    int lda, const cuDoubleComplex *tau, cuDoubleComplex *C, int ldc,
+    int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (t != Transpose::NoTrans && t != Transpose::ConjTrans) {
+    *info = -2;
+    return;
+  }
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  int nq = (side == Side::Left) ? m : n;
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(cuDoubleComplex);
+  size_t szTau = (size_t)k * sizeof(cuDoubleComplex);
+  size_t szC = (size_t)ldc * n * sizeof(cuDoubleComplex);
+
+  cuDoubleComplex *dA = nullptr;
+  cuDoubleComplex *d_tau = nullptr;
+  cuDoubleComplex *dC = nullptr;
+  cuDoubleComplex *d_work = nullptr;
+  int *d_info = nullptr;
+  int lwork = 0;
+
+  cublasSideMode_t side_i = to_cusolver_side(side);
+  cublasOperation_t trans_i = to_cusolver_trans(t);
+
+  clap_cudaMalloc((void **)&dA, szA);
+  clap_cudaMalloc((void **)&d_tau, szTau);
+  clap_cudaMalloc((void **)&dC, szC);
+  clap_cudaMalloc((void **)&d_info, sizeof(int));
+
+  clap_cudaMemcpy(dA, A, szA, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(d_tau, tau, szTau, cudaMemcpyHostToDevice);
+  clap_cudaMemcpy(dC, C, szC, cudaMemcpyHostToDevice);
+
+  clap_cusolverDnZunmqr_bufferSize(m_handle, side_i, trans_i, m, n, k, dA, lda,
+                                   d_tau, dC, ldc, &lwork);
+
+  clap_cudaMalloc((void **)&d_work,
+                  (size_t)std::max(1, lwork) * sizeof(cuDoubleComplex));
+
+  clap_cusolverDnZunmqr(m_handle, side_i, trans_i, m, n, k, dA, lda, d_tau, dC,
+                        ldc, d_work, lwork, d_info);
+
+  clap_cudaDeviceSynchronize();
+
+  clap_cudaMemcpy(C, dC, szC, cudaMemcpyDeviceToHost);
+  clap_cudaMemcpy(info, d_info, sizeof(int), cudaMemcpyDeviceToHost);
+
+  clap_cudaFree(dA);
+  clap_cudaFree(d_tau);
+  clap_cudaFree(dC);
+  clap_cudaFree(d_work);
+  clap_cudaFree(d_info);
+}
+
 void CuSolverBackend::sgetrf(Layout, int m, int n, float *A, int lda, int *ipiv,
                              int *info) {
   getrf_impl<float>(m, n, A, lda, ipiv, info);
@@ -2923,5 +3314,43 @@ void CuSolverBackend::ztrtrs(Layout, Uplo, Transpose, Diag, int, int,
                              int, int *info) {
   std::cerr << "[CLAP] cuSOLVER trtrs not supported\n";
   *info = -1;
+}
+void CuSolverBackend::sormqr(Layout layout, Side side, Transpose trans, int m,
+                             int n, int k, const float *a, int lda,
+                             const float *tau, float *c, int ldc, int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  ormqr_impl<float>(side, trans, m, n, k, a, lda, tau, c, ldc, info);
+}
+void CuSolverBackend::dormqr(Layout layout, Side side, Transpose trans, int m,
+                             int n, int k, const double *a, int lda,
+                             const double *tau, double *c, int ldc, int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  ormqr_impl<double>(side, trans, m, n, k, a, lda, tau, c, ldc, info);
+}
+void CuSolverBackend::cunmqr(Layout layout, Side side, Transpose trans, int m,
+                             int n, int k, const cuComplex *a, int lda,
+                             const cuComplex *tau, cuComplex *c, int ldc,
+                             int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  unmqr_impl<cuComplex>(side, trans, m, n, k, a, lda, tau, c, ldc, info);
+}
+void CuSolverBackend::zunmqr(Layout layout, Side side, Transpose trans, int m,
+                             int n, int k, const cuDoubleComplex *a, int lda,
+                             const cuDoubleComplex *tau, cuDoubleComplex *c,
+                             int ldc, int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  unmqr_impl<cuDoubleComplex>(side, trans, m, n, k, a, lda, tau, c, ldc, info);
 }
 } // namespace clap

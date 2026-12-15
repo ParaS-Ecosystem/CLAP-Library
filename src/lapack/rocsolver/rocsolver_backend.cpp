@@ -30,6 +30,9 @@ namespace clap {
 using detail::checked_call;
 
 static int to_roc_uplo(Uplo u) { return (u == Uplo::Upper) ? 121 : 122; }
+static rocblas_side to_roc_side(Side s) {
+  return (s == Side::Left) ? rocblas_side_left : rocblas_side_right;
+}
 
 static rocblas_operation to_roc_trans(Transpose trans) {
   switch (trans) {
@@ -182,6 +185,14 @@ const auto clap_rocsolver_cheev = checked_call(
     dyn_lapack::p_rocsolver_cheev, check_rocsolver, "rocsolver_cheev");
 const auto clap_rocsolver_zheev = checked_call(
     dyn_lapack::p_rocsolver_zheev, check_rocsolver, "rocsolver_zheev");
+const auto clap_rocsolver_sormqr = checked_call(
+    dyn_lapack::p_rocsolver_sormqr, check_rocsolver, "rocsolver_sormqr");
+const auto clap_rocsolver_dormqr = checked_call(
+    dyn_lapack::p_rocsolver_dormqr, check_rocsolver, "rocsolver_dormqr");
+const auto clap_rocsolver_cunmqr = checked_call(
+    dyn_lapack::p_rocsolver_cunmqr, check_rocsolver, "rocsolver_cunmqr");
+const auto clap_rocsolver_zunmqr = checked_call(
+    dyn_lapack::p_rocsolver_zunmqr, check_rocsolver, "rocsolver_zunmqr");
 
 RocSolverBackend::RocSolverBackend() : m_handle(nullptr) {
   std::cout << "Using rocSOLVER backend\n";
@@ -2103,6 +2114,315 @@ void RocSolverBackend::heev_impl<rocblas_double_complex, double>(
   clap_hipFree(d_info);
 }
 
+template <>
+void RocSolverBackend::ormqr_impl<float>(Side side, Transpose trans,
+                                         rocblas_int m, rocblas_int n,
+                                         rocblas_int k, const float *A,
+                                         rocblas_int lda, const float *tau,
+                                         float *C, rocblas_int ldc,
+                                         rocblas_int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (trans != Transpose::NoTrans && trans != Transpose::Trans) {
+    *info = -2;
+    return;
+  }
+
+  rocblas_int nq = (side == Side::Left) ? m : n;
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(float);
+  size_t szTau = (size_t)k * sizeof(float);
+  size_t szC = (size_t)ldc * n * sizeof(float);
+
+  float *dA = nullptr;
+  float *d_tau = nullptr;
+  float *dC = nullptr;
+
+  clap_hipMalloc((void **)&dA, szA);
+  clap_hipMalloc((void **)&d_tau, szTau);
+  clap_hipMalloc((void **)&dC, szC);
+
+  clap_hipMemcpy(dA, A, szA, hipMemcpyHostToDevice);
+  clap_hipMemcpy(d_tau, tau, szTau, hipMemcpyHostToDevice);
+  clap_hipMemcpy(dC, C, szC, hipMemcpyHostToDevice);
+
+  clap_rocsolver_sormqr(m_handle, to_roc_side(side), to_roc_trans(trans), m, n,
+                        k, dA, lda, d_tau, dC, ldc);
+
+  clap_hipMemcpy(C, dC, szC, hipMemcpyDeviceToHost);
+
+  *info = 0;
+
+  clap_hipFree(dA);
+  clap_hipFree(d_tau);
+  clap_hipFree(dC);
+}
+
+template <>
+void RocSolverBackend::ormqr_impl<double>(Side side, Transpose trans,
+                                          rocblas_int m, rocblas_int n,
+                                          rocblas_int k, const double *A,
+                                          rocblas_int lda, const double *tau,
+                                          double *C, rocblas_int ldc,
+                                          rocblas_int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (trans != Transpose::NoTrans && trans != Transpose::Trans) {
+    *info = -2;
+    return;
+  }
+
+  rocblas_int nq = (side == Side::Left) ? m : n;
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(double);
+  size_t szTau = (size_t)k * sizeof(double);
+  size_t szC = (size_t)ldc * n * sizeof(double);
+
+  double *dA = nullptr;
+  double *d_tau = nullptr;
+  double *dC = nullptr;
+
+  clap_hipMalloc((void **)&dA, szA);
+  clap_hipMalloc((void **)&d_tau, szTau);
+  clap_hipMalloc((void **)&dC, szC);
+
+  clap_hipMemcpy(dA, A, szA, hipMemcpyHostToDevice);
+  clap_hipMemcpy(d_tau, tau, szTau, hipMemcpyHostToDevice);
+  clap_hipMemcpy(dC, C, szC, hipMemcpyHostToDevice);
+
+  clap_rocsolver_dormqr(m_handle, to_roc_side(side), to_roc_trans(trans), m, n,
+                        k, dA, lda, d_tau, dC, ldc);
+
+  clap_hipMemcpy(C, dC, szC, hipMemcpyDeviceToHost);
+
+  *info = 0;
+
+  clap_hipFree(dA);
+  clap_hipFree(d_tau);
+  clap_hipFree(dC);
+}
+template <>
+void RocSolverBackend::unmqr_impl<rocblas_float_complex>(
+    Side side, Transpose trans, rocblas_int m, rocblas_int n, rocblas_int k,
+    const rocblas_float_complex *A, rocblas_int lda,
+    const rocblas_float_complex *tau, rocblas_float_complex *C, rocblas_int ldc,
+    rocblas_int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (trans != Transpose::NoTrans && trans != Transpose::ConjTrans) {
+    *info = -2;
+    return;
+  }
+
+  rocblas_int nq = (side == Side::Left) ? m : n;
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(rocblas_float_complex);
+  size_t szTau = (size_t)k * sizeof(rocblas_float_complex);
+  size_t szC = (size_t)ldc * n * sizeof(rocblas_float_complex);
+
+  rocblas_float_complex *dA = nullptr;
+  rocblas_float_complex *d_tau = nullptr;
+  rocblas_float_complex *dC = nullptr;
+
+  clap_hipMalloc((void **)&dA, szA);
+  clap_hipMalloc((void **)&d_tau, szTau);
+  clap_hipMalloc((void **)&dC, szC);
+
+  clap_hipMemcpy(dA, A, szA, hipMemcpyHostToDevice);
+  clap_hipMemcpy(d_tau, tau, szTau, hipMemcpyHostToDevice);
+  clap_hipMemcpy(dC, C, szC, hipMemcpyHostToDevice);
+
+  clap_rocsolver_cunmqr(m_handle, to_roc_side(side), to_roc_trans(trans), m, n,
+                        k, dA, lda, d_tau, dC, ldc);
+
+  clap_hipMemcpy(C, dC, szC, hipMemcpyDeviceToHost);
+
+  *info = 0;
+
+  clap_hipFree(dA);
+  clap_hipFree(d_tau);
+  clap_hipFree(dC);
+}
+
+template <>
+void RocSolverBackend::unmqr_impl<rocblas_double_complex>(
+    Side side, Transpose trans, rocblas_int m, rocblas_int n, rocblas_int k,
+    const rocblas_double_complex *A, rocblas_int lda,
+    const rocblas_double_complex *tau, rocblas_double_complex *C,
+    rocblas_int ldc, rocblas_int *info) {
+
+  if (side != Side::Left && side != Side::Right) {
+    *info = -1;
+    return;
+  }
+
+  if (trans != Transpose::NoTrans && trans != Transpose::ConjTrans) {
+    *info = -2;
+    return;
+  }
+
+  rocblas_int nq = (side == Side::Left) ? m : n;
+
+  if (m < 0) {
+    *info = -3;
+    return;
+  }
+
+  if (n < 0) {
+    *info = -4;
+    return;
+  }
+
+  if (k < 0 || k > nq) {
+    *info = -5;
+    return;
+  }
+
+  if (lda < std::max(1, nq)) {
+    *info = -7;
+    return;
+  }
+
+  if (ldc < std::max(1, m)) {
+    *info = -10;
+    return;
+  }
+
+  if (m == 0 || n == 0 || k == 0) {
+    *info = 0;
+    return;
+  }
+
+  size_t szA = (size_t)lda * k * sizeof(rocblas_double_complex);
+  size_t szTau = (size_t)k * sizeof(rocblas_double_complex);
+  size_t szC = (size_t)ldc * n * sizeof(rocblas_double_complex);
+
+  rocblas_double_complex *dA = nullptr;
+  rocblas_double_complex *d_tau = nullptr;
+  rocblas_double_complex *dC = nullptr;
+
+  clap_hipMalloc((void **)&dA, szA);
+  clap_hipMalloc((void **)&d_tau, szTau);
+  clap_hipMalloc((void **)&dC, szC);
+
+  clap_hipMemcpy(dA, A, szA, hipMemcpyHostToDevice);
+  clap_hipMemcpy(d_tau, tau, szTau, hipMemcpyHostToDevice);
+  clap_hipMemcpy(dC, C, szC, hipMemcpyHostToDevice);
+
+  clap_rocsolver_zunmqr(m_handle, to_roc_side(side), to_roc_trans(trans), m, n,
+                        k, dA, lda, d_tau, dC, ldc);
+
+  clap_hipMemcpy(C, dC, szC, hipMemcpyDeviceToHost);
+
+  *info = 0;
+
+  clap_hipFree(dA);
+  clap_hipFree(d_tau);
+  clap_hipFree(dC);
+}
+
 void RocSolverBackend::sgetrf(Layout, rocblas_int m, rocblas_int n, float *A,
                               rocblas_int lda, rocblas_int *ipiv,
                               rocblas_int *info) {
@@ -2515,5 +2835,53 @@ void RocSolverBackend::ztrtrs(Layout, Uplo, Transpose, Diag, rocblas_int,
                               rocblas_int, rocblas_int *info) {
   std::cerr << "[CLAP] rocSOLVER trtrs not supported\n";
   *info = -1;
+}
+
+void RocSolverBackend::sormqr(Layout layout, Side side, Transpose trans,
+                              rocblas_int m, rocblas_int n, rocblas_int k,
+                              const float *A, rocblas_int lda, const float *tau,
+                              float *C, rocblas_int ldc, rocblas_int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  ormqr_impl<float>(side, trans, m, n, k, A, lda, tau, C, ldc, info);
+}
+void RocSolverBackend::dormqr(Layout layout, Side side, Transpose trans,
+                              rocblas_int m, rocblas_int n, rocblas_int k,
+                              const double *A, rocblas_int lda,
+                              const double *tau, double *C, rocblas_int ldc,
+                              rocblas_int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  ormqr_impl<double>(side, trans, m, n, k, A, lda, tau, C, ldc, info);
+}
+void RocSolverBackend::cunmqr(Layout layout, Side side, Transpose trans,
+                              rocblas_int m, rocblas_int n, rocblas_int k,
+                              const rocblas_float_complex *A, rocblas_int lda,
+                              const rocblas_float_complex *tau,
+                              rocblas_float_complex *C, rocblas_int ldc,
+                              rocblas_int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  unmqr_impl<rocblas_float_complex>(side, trans, m, n, k, A, lda, tau, C, ldc,
+                                    info);
+}
+void RocSolverBackend::zunmqr(Layout layout, Side side, Transpose trans,
+                              rocblas_int m, rocblas_int n, rocblas_int k,
+                              const rocblas_double_complex *A, rocblas_int lda,
+                              const rocblas_double_complex *tau,
+                              rocblas_double_complex *C, rocblas_int ldc,
+                              rocblas_int *info) {
+  if (layout != Layout::ColMajor) {
+    *info = -1;
+    return;
+  }
+  unmqr_impl<rocblas_double_complex>(side, trans, m, n, k, A, lda, tau, C, ldc,
+                                     info);
 }
 } // namespace clap

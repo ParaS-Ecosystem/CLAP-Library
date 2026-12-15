@@ -42,6 +42,9 @@ static char to_lapack_trans(Transpose t) {
 }
 
 static char to_lapack_diag(Diag d) { return (d == Diag::Unit) ? 'U' : 'N'; }
+static char to_lapack_side(Side side) {
+  return (side == Side::Left) ? 'L' : 'R';
+}
 
 static char to_lapack_job(Job j) { return static_cast<char>(j); }
 
@@ -518,4 +521,44 @@ void OpenBlasLapackBackend::ztrtrs(Layout layout, Uplo uplo, Transpose trans,
                               nrhs, A, lda, B, ldb);
 }
 
+void OpenBlasLapackBackend::sormqr(Layout layout, Side side, Transpose trans,
+                                   lapack_int m, lapack_int n, lapack_int k,
+                                   const float *a, lapack_int lda,
+                                   const float *tau, float *c, lapack_int ldc,
+                                   int *info) {
+  *info =
+      clap_LAPACKE_sormqr(to_lapack_layout(layout), to_lapack_side(side),
+                          to_lapack_trans(trans), m, n, k, a, lda, tau, c, ldc);
+}
+void OpenBlasLapackBackend::dormqr(Layout layout, Side side, Transpose trans,
+                                   lapack_int m, lapack_int n, lapack_int k,
+                                   const double *a, lapack_int lda,
+                                   const double *tau, double *c, lapack_int ldc,
+                                   int *info) {
+  *info =
+      clap_LAPACKE_dormqr(to_lapack_layout(layout), to_lapack_side(side),
+                          to_lapack_trans(trans), m, n, k, a, lda, tau, c, ldc);
+}
+void OpenBlasLapackBackend::cunmqr(Layout layout, Side side, Transpose trans,
+                                   lapack_int m, lapack_int n, lapack_int k,
+                                   const lapack_complex_float *a,
+                                   lapack_int lda,
+                                   const lapack_complex_float *tau,
+                                   lapack_complex_float *c, lapack_int ldc,
+                                   int *info) {
+  *info =
+      clap_LAPACKE_cunmqr(to_lapack_layout(layout), to_lapack_side(side),
+                          to_lapack_trans(trans), m, n, k, a, lda, tau, c, ldc);
+}
+void OpenBlasLapackBackend::zunmqr(Layout layout, Side side, Transpose trans,
+                                   lapack_int m, lapack_int n, lapack_int k,
+                                   const lapack_complex_double *a,
+                                   lapack_int lda,
+                                   const lapack_complex_double *tau,
+                                   lapack_complex_double *c, lapack_int ldc,
+                                   int *info) {
+  *info =
+      clap_LAPACKE_zunmqr(to_lapack_layout(layout), to_lapack_side(side),
+                          to_lapack_trans(trans), m, n, k, a, lda, tau, c, ldc);
+}
 } // namespace clap

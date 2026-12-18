@@ -42,7 +42,7 @@ void skip(const std::string &name, const std::string &why) {
   g_skip++;
 }
 
-enum class Red { Sum, Max, Min, Mean, Norm1, Norm2 };
+enum class Red { Sum, Max, Min, Mean, Norm1, Norm2, Amax };
 
 const char *redName(Red r) {
   switch (r) {
@@ -58,6 +58,8 @@ const char *redName(Red r) {
     return "TensorReduceNorm1";
   case Red::Norm2:
     return "TensorReduceNorm2";
+  case Red::Amax:
+    return "TensorReduceAmax";
   }
   return "";
 }
@@ -76,6 +78,8 @@ clap::DnnOperation redOp(Red r) {
     return clap::DnnOperation::TensorReduceNorm1;
   case Red::Norm2:
     return clap::DnnOperation::TensorReduceNorm2;
+  case Red::Amax:
+    return clap::DnnOperation::TensorReduceAmax;
   }
   return clap::DnnOperation::TensorReduceSum;
 }
@@ -101,6 +105,9 @@ void runReduce(clap::IDnnBackend &backend, Red r, const clap::TensorDesc &xd,
     break;
   case Red::Norm2:
     backend.tensorReduceNorm2(xd, x, yd, y, ctx);
+    break;
+  case Red::Amax:
+    backend.tensorReduceAmax(xd, x, yd, y, ctx);
     break;
   }
 }
@@ -155,6 +162,9 @@ std::vector<float> refReduce(Red r, const std::vector<float> &mem,
       break;
     case Red::Norm2:
       acc[o] += v * v;
+      break;
+    case Red::Amax:
+      acc[o] = std::max(acc[o], std::fabs(v));
       break;
     }
     cnt[o]++;
@@ -228,8 +238,10 @@ void checkStaged(clap::IDnnBackend &backend, clap_example::Device &dev, Red r,
   }
 
   std::vector<float> mem(xd.elements());
+  const float base = r == Red::Amax ? -1.0f : 1.0f;
+  const float wave = r == Red::Amax ? 0.75f : 0.5f;
   for (std::size_t i = 0; i < mem.size(); ++i)
-    mem[i] = 1.0f + 0.5f * std::sin(0.37f * static_cast<float>(i) + 0.3f);
+    mem[i] = base + wave * std::sin(0.37f * static_cast<float>(i) + 0.3f);
   mem = clap_example::decode(clap_example::encode(mem, type), type);
   const auto ref = refReduce(r, mem, xdims, xs, ydims);
 
@@ -250,6 +262,27 @@ void checkStaged(clap::IDnnBackend &backend, clap_example::Device &dev, Red r,
   }
 }
 
+void checkLegacyAmax(clap::IDnnBackend &backend) {
+  const std::vector<std::int64_t> xdims = {2, 3, 4, 5}, ydims = {2, 1, 4, 1};
+  const std::string name = "Legacy float* TensorReduceAmax " +
+                           shapeText(xdims) + "->" + shapeText(ydims);
+  clap::TensorDesc xd(xdims), yd(ydims);
+  std::vector<float> x(120);
+  for (std::size_t i = 0; i < x.size(); ++i)
+    x[i] = -1.0f + 0.75f * std::sin(0.41f * static_cast<float>(i));
+  const auto ref = refReduce(Red::Amax, x, xdims, packedStrides(xdims), ydims);
+  std::vector<float> y(ref.size());
+  try {
+    backend.tensorReduceAmax(xd, x.data(), yd, y.data());
+    std::string detail;
+    report(name, close(y, ref, 1.0e-6, detail), detail);
+  } catch (const clap::DnnUnsupportedError &e) {
+    skip(name, e.what());
+  } catch (const std::exception &e) {
+    report(name, false, e.what());
+  }
+}
+
 } // namespace
 
 int main() {
@@ -260,8 +293,8 @@ int main() {
             << clap::executionBackendName(backend->executionBackend())
             << "  caller stream: " << dev.ctx.stream << "\n\n";
 
-  const std::vector<Red> all = {Red::Sum,  Red::Max,   Red::Min,
-                                Red::Mean, Red::Norm1, Red::Norm2};
+  const std::vector<Red> all = {Red::Sum,   Red::Max,   Red::Min, Red::Mean,
+                                Red::Norm1, Red::Norm2, Red::Amax};
   for (auto type : {clap::DataType::Float32, clap::DataType::Float16,
                     clap::DataType::BFloat16}) {
     for (Red r : all) {
@@ -279,6 +312,17 @@ int main() {
                     {1, 1, 1, 1});
     }
   }
+
+  for (auto type : {clap::DataType::Float32, clap::DataType::Float16,
+                    clap::DataType::BFloat16}) {
+    checkStaged(*backend, dev, Red::Amax, type, {2, 3, 4, 5}, false,
+                {2, 1, 4, 1});
+    checkStaged(*backend, dev, Red::Amax, type, {2, 3, 4, 5}, true,
+                {1, 3, 1, 1});
+    checkStaged(*backend, dev, Red::Amax, type, {2, 3, 4, 5}, false,
+                {1, 1, 1, 1});
+  }
+  checkLegacyAmax(*backend);
 
   std::cout << "\nSummary: " << g_pass << " passed, " << g_fail << " failed, "
             << g_skip << " skipped (unsupported natively)\n";

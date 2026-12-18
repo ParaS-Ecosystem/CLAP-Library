@@ -1032,6 +1032,15 @@ void MiOpenBackend::tensorReduceNorm2(const TensorDesc &xd, const float *x,
   Y0.d2h(y);
 }
 
+void MiOpenBackend::tensorReduceAmax(const TensorDesc &xd, const float *x,
+                                     const TensorDesc &yd, float *y) {
+  Buf X0(bytes(xd)), Y0(bytes(yd));
+  X0.h2d(x);
+  tensorReduceAmax(xd, X0.p, yd, Y0.p, legacyContext());
+  syncLegacy();
+  Y0.d2h(y);
+}
+
 void MiOpenBackend::tensorFill(const TensorDesc &yd, float *y, float value) {
   Buf Y0(bytes(yd));
   Y0.h2d(y);
@@ -2165,6 +2174,15 @@ void MiOpenBackend::tensorReduceNorm2(const TensorDesc &xd, const void *x,
   miopenReduce(h.v, scratch, miopenReduceTensorNorm2, xd, x, yd, y);
 }
 
+void MiOpenBackend::tensorReduceAmax(const TensorDesc &xd, const void *x,
+                                     const TensorDesc &yd, void *y,
+                                     const ExecutionContext &ctx) {
+  requireRocm(ctx, "tensorReduceAmax");
+  Handle h(native_->mutex, native_->handles, ctx);
+  Scratch scratch(ctx);
+  miopenReduce(h.v, scratch, miopenReduceTensorAmax, xd, x, yd, y);
+}
+
 void MiOpenBackend::tensorFill(const TensorDesc &yd, void *y, float value,
                                const ExecutionContext &ctx) {
   requireRocm(ctx, "tensorFill");
@@ -2664,6 +2682,7 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
     case DnnOperation::TensorReduceMean:
     case DnnOperation::TensorReduceNorm1:
     case DnnOperation::TensorReduceNorm2:
+    case DnnOperation::TensorReduceAmax:
       if (x.type == DataType::BFloat16)
         return DnnSupport::no(
             "MIOpen has no BFloat16 kernel for miopenReduceTensor");

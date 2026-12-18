@@ -2109,6 +2109,13 @@ void CuDnnBackend::tensorReduceNorm2(const TensorDesc &xd, const float *x,
   });
 }
 
+void CuDnnBackend::tensorReduceAmax(const TensorDesc &xd, const float *x,
+                                    const TensorDesc &yd, float *y) {
+  stageUnary(xd, x, yd, y, [&](void *X, void *Y) {
+    tensorReduceAmax(xd, X, yd, Y, legacyContext());
+  });
+}
+
 void CuDnnBackend::tensorFill(const TensorDesc &yd, float *y, float value) {
   requireCuda();
   DeviceBuffer Y(legacyBytes(yd));
@@ -3491,6 +3498,15 @@ void CuDnnBackend::tensorReduceNorm2(const TensorDesc &xd, const void *x,
   cudnnReduce(h, scratch, abi::CUDNN_REDUCE_TENSOR_NORM2, xd, x, yd, y);
 }
 
+void CuDnnBackend::tensorReduceAmax(const TensorDesc &xd, const void *x,
+                                    const TensorDesc &yd, void *y,
+                                    const ExecutionContext &ctx) {
+  requireCudaContext(ctx, "tensorReduceAmax");
+  ScopedHandle h(native_->mutex, native_->handles, ctx);
+  StreamScratch scratch(ctx);
+  cudnnReduce(h, scratch, abi::CUDNN_REDUCE_TENSOR_AMAX, xd, x, yd, y);
+}
+
 void CuDnnBackend::tensorFill(const TensorDesc &yd, void *y, float value,
                               const ExecutionContext &ctx) {
   requireCudaContext(ctx, "tensorFill");
@@ -3976,6 +3992,7 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
     case DnnOperation::TensorReduceMean:
     case DnnOperation::TensorReduceNorm1:
     case DnnOperation::TensorReduceNorm2:
+    case DnnOperation::TensorReduceAmax:
       return DnnSupport::yes("cudnnReduceTensor");
 
     case DnnOperation::TensorFill:

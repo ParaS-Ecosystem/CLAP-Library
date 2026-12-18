@@ -173,6 +173,8 @@ public:
                                  const TensorDesc &, float *) = 0;
   virtual void tensorReduceNorm2(const TensorDesc &, const float *,
                                  const TensorDesc &, float *) = 0;
+  virtual void tensorReduceAmax(const TensorDesc &, const float *,
+                                const TensorDesc &, float *) = 0;
   virtual void tensorFill(const TensorDesc &y_desc, float *y, float value) = 0;
   virtual void tensorScale(const TensorDesc &y_desc, float *y, float alpha) = 0;
   virtual void biasAdd(const TensorDesc &x_desc, const float *x,
@@ -401,6 +403,10 @@ public:
   virtual void tensorReduceNorm2(const TensorDesc &x_desc, const void *x,
                                  const TensorDesc &y_desc, void *y,
                                  const ExecutionContext &ctx) = 0;
+
+  virtual void tensorReduceAmax(const TensorDesc &x_desc, const void *x,
+                                const TensorDesc &y_desc, void *y,
+                                const ExecutionContext &ctx) = 0;
 
   virtual void tensorFill(const TensorDesc &y_desc, void *y, float value,
                           const ExecutionContext &ctx) = 0;

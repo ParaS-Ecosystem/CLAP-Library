@@ -313,7 +313,8 @@ enum class DnnOperation {
   TensorScaledAdd,
   LayoutTransform,
   ConvolutionTransposeBackwardData,
-  ConvolutionTransposeBackwardWeights
+  ConvolutionTransposeBackwardWeights,
+  TensorReduceAmax
 };
 
 struct DnnCapabilityQuery {
@@ -556,6 +557,8 @@ inline const char *dnnOperationName(DnnOperation operation) noexcept {
     return "ConvolutionTransposeBackwardData";
   case DnnOperation::ConvolutionTransposeBackwardWeights:
     return "ConvolutionTransposeBackwardWeights";
+  case DnnOperation::TensorReduceAmax:
+    return "TensorReduceAmax";
   }
   return "unknown";
 }

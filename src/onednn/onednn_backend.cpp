@@ -712,6 +712,12 @@ void OneDnnBackend::tensorReduceNorm2(const TensorDesc &xd, const float *x,
                     static_cast<void *>(y), ExecutionContext::cpu());
 }
 
+void OneDnnBackend::tensorReduceAmax(const TensorDesc &xd, const float *x,
+                                     const TensorDesc &yd, float *y) {
+  tensorReduceAmax(xd, static_cast<const void *>(x), yd, static_cast<void *>(y),
+                   ExecutionContext::cpu());
+}
+
 void OneDnnBackend::tensorFill(const TensorDesc &yd, float *y, float value) {
   tensorFill(yd, static_cast<void *>(y), value, ExecutionContext::cpu());
 }
@@ -1676,6 +1682,30 @@ void OneDnnBackend::tensorReduceNorm2(const TensorDesc &xd, const void *x,
                2.0f);
 }
 
+void OneDnnBackend::tensorReduceAmax(const TensorDesc &xd, const void *x,
+                                     const TensorDesc &yd, void *y,
+                                     const ExecutionContext &ctx) {
+  Cpu q(native_->engine, ctx);
+  std::vector<std::uint64_t> abs_buf((xd.bytes() + 7) / 8);
+  Md xm(xd), ym(yd);
+  Mem X(xm, q.e, mut(x)), A(xm, q.e, abs_buf.data()), Y(ym, q.e, y);
+  Pd apd;
+  checkPd(dnn_dyn::p_dnnl_eltwise_forward_primitive_desc_create(
+              &apd.v, q.e, dnnl_forward_inference, dnnl_eltwise_abs, xm.v, xm.v,
+              0.0f, 0.0f, nullptr),
+          "dnnl_eltwise_forward_primitive_desc_create(abs)");
+  Pd rpd;
+  checkPd(dnn_dyn::p_dnnl_reduction_primitive_desc_create(
+              &rpd.v, q.e, dnnl_reduction_max, xm.v, ym.v, 0.0f, 0.0f, nullptr),
+          "dnnl_reduction_primitive_desc_create(max)");
+  Prim ap(apd), rp(rpd);
+  dnn_contract::trace("CPU", "tensorReduceAmax",
+                      "dnnl eltwise abs + dnnl reduction max");
+  exec(ap, q, {{DNNL_ARG_SRC, X.v}, {DNNL_ARG_DST, A.v}});
+  exec(rp, q, {{DNNL_ARG_SRC, A.v}, {DNNL_ARG_DST, Y.v}});
+  q.complete();
+}
+
 static void onednnInPlaceEltwise(dnnl_engine_t engine,
                                  const ExecutionContext &ctx,
                                  dnnl_alg_kind_t alg, float alpha, float beta,
@@ -2468,6 +2498,30 @@ DnnSupport OneDnnBackend::supports(const DnnCapabilityQuery &query,
       return probeResult(dnn_dyn::p_dnnl_reduction_primitive_desc_create(
                              &pd.v, engine, alg, xm.v, ym.v, p, 0.0f, nullptr),
                          "reduction");
+    }
+
+    case DnnOperation::TensorReduceAmax: {
+      if (query.tensors.size() < 2)
+        return DnnSupport::no(
+            "reduction capability queries need {x, y} descriptors");
+      Md xm(query.tensor(0)), ym(query.tensor(1));
+      Pd apd;
+      const DnnSupport abs_probe =
+          probeResult(dnn_dyn::p_dnnl_eltwise_forward_primitive_desc_create(
+                          &apd.v, engine, dnnl_forward_inference,
+                          dnnl_eltwise_abs, xm.v, xm.v, 0.0f, 0.0f, nullptr),
+                      "eltwise abs");
+      if (!abs_probe)
+        return abs_probe;
+      Pd rpd;
+      const DnnSupport max_probe =
+          probeResult(dnn_dyn::p_dnnl_reduction_primitive_desc_create(
+                          &rpd.v, engine, dnnl_reduction_max, xm.v, ym.v, 0.0f,
+                          0.0f, nullptr),
+                      "reduction");
+      if (!max_probe)
+        return max_probe;
+      return DnnSupport::yes("dnnl eltwise abs + dnnl reduction max");
     }
 
     default:

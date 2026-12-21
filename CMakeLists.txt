@@ -64,6 +64,11 @@ add_library(clap SHARED
     ${CLAP_DNN_SOURCES}
 )
 
+set_target_properties(clap PROPERTIES
+    VERSION "${PROJECT_VERSION}"
+    SOVERSION "${PROJECT_VERSION_MAJOR}"
+)
+
 target_include_directories(clap
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

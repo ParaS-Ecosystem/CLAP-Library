@@ -323,9 +323,10 @@ public:
                     const std::complex<float> *Ap, const std::complex<float> *X,
                     int incx, const std::complex<float> *beta,
                     std::complex<float> *Y, int incy) = 0;
-  virtual void hpmv(Layout layout, Uplo uplo, int n, const std::complex<double> *alpha,
-                    const std::complex<double> *Ap, const std::complex<double> *X, int incx,
-                    const std::complex<double> *beta, std::complex<double> *Y, int incy) = 0;
+  virtual void
+  hpmv(Layout layout, Uplo uplo, int n, const std::complex<double> *alpha,
+       const std::complex<double> *Ap, const std::complex<double> *X, int incx,
+       const std::complex<double> *beta, std::complex<double> *Y, int incy) = 0;
   virtual void spmv(Layout layout, Uplo uplo, int n, const float alpha,
                     const float *Ap, const float *x, int incX, const float beta,
                     float *y, int incY) = 0;
@@ -595,7 +596,8 @@ public:
                              "unsupported by this backend");
   }
 
-  virtual bool gemm_scaled_device(Layout layout, Transpose transA, Transpose transB, int m,
+  virtual bool
+  gemm_scaled_device(Layout layout, Transpose transA, Transpose transB, int m,
                      int n, int k, float alpha, const void *A,
                      BlasDataType typeA, int lda, const float *scaleA,
                      const void *B, BlasDataType typeB, int ldb,

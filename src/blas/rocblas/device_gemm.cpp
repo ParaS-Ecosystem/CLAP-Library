@@ -245,8 +245,8 @@ void RocBlasBackend::gemm_strided_batched_bf16_device(
 
 void RocBlasBackend::gemm_strided_batched_device(
     Layout layout, Transpose ta, Transpose tb, int m, int n, int k, float alpha,
-    const void *A, int lda, long long strideA, const void *B, int ldb,
-    long long strideB, float beta, void *C, int ldc, long long strideC,
+    const float *A, int lda, long long strideA, const float *B, int ldb,
+    long long strideB, float beta, float *C, int ldc, long long strideC,
     int batches, void *stream) {
 
   if (batches < 0 || strideA < 0 || strideB < 0 || strideC < 0)

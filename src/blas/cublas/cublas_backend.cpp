@@ -20,13 +20,28 @@
 
 namespace clap {
 
-CuBlasBackend::CuBlasBackend() {
+CuBlasBackend::CuBlasBackend() : handle(nullptr), device_handle(nullptr) {
   if (!dyn::loadCudaAndCublas()) {
     throw std::runtime_error("Failed to load CUDA/cuBLAS dynamically.");
   }
+
   if (clap_cublasCreate(&handle) != CUBLAS_STATUS_SUCCESS) {
-    throw std::runtime_error("Failed to create cuBLAS handle.");
+    throw std::runtime_error("Failed to create cuBLAS host handle.");
+  }
+
+  if (clap_cublasCreate(&device_handle) != CUBLAS_STATUS_SUCCESS) {
+    clap_cublasDestroy(handle);
+    handle = nullptr;
+    throw std::runtime_error("Failed to create cuBLAS device handle.");
   }
 }
-CuBlasBackend::~CuBlasBackend() { clap_cublasDestroy(handle); }
+
+CuBlasBackend::~CuBlasBackend() {
+  if (device_handle != nullptr)
+    clap_cublasDestroy(device_handle);
+
+  if (handle != nullptr)
+    clap_cublasDestroy(handle);
+}
+
 } // namespace clap

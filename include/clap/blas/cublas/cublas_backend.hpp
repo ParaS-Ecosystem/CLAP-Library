@@ -25,6 +25,7 @@ class CuBlasBackend : public IBlasBackend {
 
 private:
   cublasHandle_t handle;
+  cublasHandle_t device_handle;
 
 public:
   CuBlasBackend();
@@ -350,9 +351,9 @@ public:
                                       void * = nullptr) override;
 
   void gemm_strided_batched_device(Layout, Transpose, Transpose, int, int, int,
-                                   float, const void *, int, long long,
-                                   const void *, int, long long, float, void *,
-                                   int, long long, int,
+                                   float, const float *, int, long long,
+                                   const float *, int, long long, float,
+                                   float *, int, long long, int,
                                    void * = nullptr) override;
 
   void gemm_strided_batched_device(Layout, Transpose, Transpose, int, int, int,

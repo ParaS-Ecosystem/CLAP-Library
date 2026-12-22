@@ -101,12 +101,13 @@ Params params(Layout layout, Transpose transA, Transpose transB, int m, int n,
   return p;
 }
 
-void set_stream(cublasHandle_t handle, void *stream) {
-  // Always update the handle. A nullptr stream means the default CUDA stream.
-  // Returning early could leave a previously assigned custom stream active.
+void set_stream(cublasHandle_t device_handle, void *stream) {
+  // Always update the device_handle. A nullptr stream means the default CUDA
+  // stream. Returning early could leave a previously assigned custom stream
+  // active.
   using Fn = cublasStatus_t (*)(cublasHandle_t, void *);
   auto fn = vendor_symbol<Fn>("cublasSetStream_v2");
-  if (fn(handle, stream) != CUBLAS_STATUS_SUCCESS)
+  if (fn(device_handle, stream) != CUBLAS_STATUS_SUCCESS)
     throw std::runtime_error("Failed to set device GEMM stream");
 }
 
@@ -125,13 +126,14 @@ void CuBlasBackend::gemm_device(Layout layout, Transpose transA,
   validate(layout, transA, transB, m, n, k, lda, ldb, ldc, A, B, C);
   if (m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, transA, transB, m, n, k, lda, ldb, ldc);
   auto op = clap::dyn::p_cublasSgemm_v2;
   if (!op)
     throw std::runtime_error("cuBLAS sgemm unavailable");
   check((int)op(
-      handle, p.a, p.b, p.m, p.n, p.k, reinterpret_cast<const float *>(&alpha),
+      device_handle, p.a, p.b, p.m, p.n, p.k,
+      reinterpret_cast<const float *>(&alpha),
       reinterpret_cast<const float *>(layout == Layout::RowMajor ? B : A),
       p.lda,
       reinterpret_cast<const float *>(layout == Layout::RowMajor ? A : B),
@@ -147,13 +149,14 @@ void CuBlasBackend::gemm_device(Layout layout, Transpose transA,
   validate(layout, transA, transB, m, n, k, lda, ldb, ldc, A, B, C);
   if (m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, transA, transB, m, n, k, lda, ldb, ldc);
   auto op = clap::dyn::p_cublasDgemm_v2;
   if (!op)
     throw std::runtime_error("cuBLAS dgemm unavailable");
   check((int)op(
-      handle, p.a, p.b, p.m, p.n, p.k, reinterpret_cast<const double *>(&alpha),
+      device_handle, p.a, p.b, p.m, p.n, p.k,
+      reinterpret_cast<const double *>(&alpha),
       reinterpret_cast<const double *>(layout == Layout::RowMajor ? B : A),
       p.lda,
       reinterpret_cast<const double *>(layout == Layout::RowMajor ? A : B),
@@ -171,13 +174,13 @@ void CuBlasBackend::gemm_device(Layout layout, Transpose transA,
   validate(layout, transA, transB, m, n, k, lda, ldb, ldc, A, B, C);
   if (m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, transA, transB, m, n, k, lda, ldb, ldc);
   auto op = clap::dyn::p_cublasCgemm_v2;
   if (!op)
     throw std::runtime_error("cuBLAS cgemm unavailable");
   check((int)op(
-      handle, p.a, p.b, p.m, p.n, p.k,
+      device_handle, p.a, p.b, p.m, p.n, p.k,
       reinterpret_cast<const cuComplex *>(alpha),
       reinterpret_cast<const cuComplex *>(layout == Layout::RowMajor ? B : A),
       p.lda,
@@ -194,12 +197,12 @@ void CuBlasBackend::gemm_device(
   validate(layout, transA, transB, m, n, k, lda, ldb, ldc, A, B, C);
   if (m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, transA, transB, m, n, k, lda, ldb, ldc);
   auto op = clap::dyn::p_cublasZgemm_v2;
   if (!op)
     throw std::runtime_error("cuBLAS zgemm unavailable");
-  check((int)op(handle, p.a, p.b, p.m, p.n, p.k,
+  check((int)op(device_handle, p.a, p.b, p.m, p.n, p.k,
                 reinterpret_cast<const cuDoubleComplex *>(alpha),
                 reinterpret_cast<const cuDoubleComplex *>(
                     layout == Layout::RowMajor ? B : A),
@@ -218,7 +221,7 @@ void CuBlasBackend::gemm_bf16_device(Layout layout, Transpose ta, Transpose tb,
   validate(layout, ta, tb, m, n, k, lda, ldb, ldc, A, B, C);
   if (!m || !n)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
   using Fn = cublasStatus_t (*)(
       cublasHandle_t, cublasOperation_t, cublasOperation_t, int, int, int,
@@ -228,7 +231,7 @@ void CuBlasBackend::gemm_bf16_device(Layout layout, Transpose ta, Transpose tb,
   auto fn = vendor_symbol<Fn>("cublasGemmEx");
   const void *a = (layout == Layout::RowMajor ? B : A);
   const void *b = (layout == Layout::RowMajor ? A : B);
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a,
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a,
                 ClapCudaDataType::R16BF, p.lda, b, ClapCudaDataType::R16BF,
                 p.ldb, &beta, C, ClapCudaDataType::R16BF, p.ldc,
                 ClapCublasComputeType::Compute32F,
@@ -249,7 +252,7 @@ void CuBlasBackend::gemm_strided_batched_bf16_device(
   if (batches == 0 || m == 0 || n == 0)
     return;
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
   using Fn = cublasStatus_t (*)(
       cublasHandle_t, cublasOperation_t, cublasOperation_t, int, int, int,
@@ -265,7 +268,7 @@ void CuBlasBackend::gemm_strided_batched_bf16_device(
   auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a,
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a,
                 ClapCudaDataType::R16BF, p.lda, sa, b, ClapCudaDataType::R16BF,
                 p.ldb, sb, &beta, C, ClapCudaDataType::R16BF, p.ldc, strideC,
                 batches, ClapCublasComputeType::Compute32F,
@@ -300,7 +303,7 @@ void CuBlasBackend::gemm_ex_strided_batched_device(
   if (batches == 0 || m == 0 || n == 0)
     return;
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
   using Fn = cublasStatus_t (*)(
@@ -322,9 +325,9 @@ void CuBlasBackend::gemm_ex_strided_batched_device(
   const auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   const auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, aDataType, p.lda,
-                sa, b, bDataType, p.ldb, sb, &beta, C, cType, p.ldc, strideC,
-                batches, ClapCublasComputeType::Compute32F,
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, aDataType,
+                p.lda, sa, b, bDataType, p.ldb, sb, &beta, C, cType, p.ldc,
+                strideC, batches, ClapCublasComputeType::Compute32F,
                 ClapCublasGemmAlgo::Default));
 }
 
@@ -339,7 +342,7 @@ void CuBlasBackend::gemm_strided_batched_device(
   validate(layout, ta, tb, m, n, k, lda, ldb, ldc, A, B, C);
   if (batches == 0 || m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
@@ -356,8 +359,9 @@ void CuBlasBackend::gemm_strided_batched_device(
   auto sa = layout == Layout::RowMajor ? strideB : strideA;
   auto sb = layout == Layout::RowMajor ? strideA : strideB;
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, p.lda, sa, b, p.ldb,
-                sb, &beta, static_cast<float *>(C), p.ldc, strideC, batches));
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, p.lda, sa, b,
+                p.ldb, sb, &beta, static_cast<float *>(C), p.ldc, strideC,
+                batches));
 }
 
 void CuBlasBackend::gemm_strided_batched_device(
@@ -374,7 +378,7 @@ void CuBlasBackend::gemm_strided_batched_device(
   if (batches == 0 || m == 0 || n == 0)
     return;
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
@@ -391,8 +395,8 @@ void CuBlasBackend::gemm_strided_batched_device(
   auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, p.lda, sa, b, p.ldb,
-                sb, &beta, C, p.ldc, strideC, batches));
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, p.lda, sa, b,
+                p.ldb, sb, &beta, C, p.ldc, strideC, batches));
 }
 
 void CuBlasBackend::gemm_strided_batched_device(
@@ -413,7 +417,7 @@ void CuBlasBackend::gemm_strided_batched_device(
   if (!alpha || !beta)
     throw std::invalid_argument("Null complex GEMM scalar pointer");
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
@@ -432,7 +436,7 @@ void CuBlasBackend::gemm_strided_batched_device(
   auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k,
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k,
                 reinterpret_cast<const cuComplex *>(alpha), a, p.lda, sa, b,
                 p.ldb, sb, reinterpret_cast<const cuComplex *>(beta),
                 reinterpret_cast<cuComplex *>(C), p.ldc, strideC, batches));
@@ -457,7 +461,7 @@ void CuBlasBackend::gemm_strided_batched_device(
   if (!alpha || !beta)
     throw std::invalid_argument("Null complex GEMM scalar pointer");
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
@@ -478,7 +482,7 @@ void CuBlasBackend::gemm_strided_batched_device(
   auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k,
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k,
                 reinterpret_cast<const cuDoubleComplex *>(alpha), a, p.lda, sa,
                 b, p.ldb, sb, reinterpret_cast<const cuDoubleComplex *>(beta),
                 reinterpret_cast<cuDoubleComplex *>(C), p.ldc, strideC,

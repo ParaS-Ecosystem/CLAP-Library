@@ -25,6 +25,7 @@ class CuBlasBackend : public IBlasBackend {
 
 private:
   cublasHandle_t handle;
+  cublasHandle_t device_handle;
 
 public:
   CuBlasBackend();

@@ -214,6 +214,9 @@ if(BUILD_DNN_EXAMPLES)
         activation/softplus
         activation/abs
         validation/dnn_activation_ext_validation
+
+        reduction/amax
+        validation/dnn_reduction_staged_validation
     )
 
     foreach(rel IN LISTS CLAP_DNN_EXAMPLES)

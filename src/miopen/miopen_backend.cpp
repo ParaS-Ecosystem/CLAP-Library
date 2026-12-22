@@ -1032,6 +1032,15 @@ void MiOpenBackend::tensorReduceNorm2(const TensorDesc &xd, const float *x,
   Y0.d2h(y);
 }
 
+void MiOpenBackend::tensorReduceAmax(const TensorDesc &xd, const float *x,
+                                     const TensorDesc &yd, float *y) {
+  Buf X0(bytes(xd)), Y0(bytes(yd));
+  X0.h2d(x);
+  tensorReduceAmax(xd, X0.p, yd, Y0.p, legacyContext());
+  syncLegacy();
+  Y0.d2h(y);
+}
+
 void MiOpenBackend::tensorFill(const TensorDesc &yd, float *y, float value) {
   Buf Y0(bytes(yd));
   Y0.h2d(y);
@@ -2028,10 +2037,10 @@ void MiOpenBackend::tensorMax(const TensorDesc &ad, const void *a,
   miopenOp(h.v, miopenTensorOpMax, ad, a, bd, b, yd, y);
 }
 
-static void miopenReduce(abi::miopenHandle_t h, Scratch &scratch,
-                         abi::miopenReduceTensorOp_t op, const TensorDesc &xd,
-                         const void *x, const TensorDesc &yd, void *y) {
-  requireMiopenKernelType(xd, "miopenReduceTensor");
+static void miopenReduceOnce(abi::miopenHandle_t h, Scratch &scratch,
+                             abi::miopenReduceTensorOp_t op,
+                             const TensorDesc &xd, const void *x,
+                             const TensorDesc &yd, void *y) {
   Tensor X(xd), Y(yd);
 
   abi::miopenReduceTensorDescriptor_t d = nullptr;
@@ -2057,6 +2066,58 @@ static void miopenReduce(abi::miopenHandle_t h, Scratch &scratch,
     dnn_dyn::p_miopenDestroyReduceTensorDescriptor(d);
     throw;
   }
+}
+
+constexpr std::size_t kMiopenReduceChunkElements = std::size_t(1) << 29;
+
+static void miopenReduceStage(abi::miopenHandle_t h, Scratch &scratch,
+                              abi::miopenReduceTensorOp_t op,
+                              const TensorDesc &xd, const void *x,
+                              const TensorDesc &yd, void *y) {
+  const std::int64_t n = xd.dims[0];
+  const std::size_t total = xd.elements();
+  if (xd.rank() != yd.rank() || n <= 1 || yd.dims[0] != n ||
+      total <= kMiopenReduceChunkElements) {
+    miopenReduceOnce(h, scratch, op, xd, x, yd, y);
+    return;
+  }
+  const std::size_t per_item = total / static_cast<std::size_t>(n);
+  const std::int64_t chunk = static_cast<std::int64_t>(
+      std::max<std::size_t>(1, kMiopenReduceChunkElements / per_item));
+  const std::int64_t xs = xd.effectiveStrides()[0];
+  const std::int64_t ys = yd.effectiveStrides()[0];
+  for (std::int64_t n0 = 0; n0 < n; n0 += chunk) {
+    const std::int64_t count = std::min(chunk, n - n0);
+    const TensorDesc xc = dnn_contract::batchSlice(xd, count);
+    const TensorDesc yc = dnn_contract::batchSlice(yd, count);
+    miopenReduceOnce(h, scratch, op, xc,
+                     static_cast<const char *>(x) +
+                         static_cast<std::size_t>(n0 * xs) * xd.elementSize(),
+                     yc,
+                     static_cast<char *>(y) +
+                         static_cast<std::size_t>(n0 * ys) * yd.elementSize());
+  }
+}
+
+static void miopenReduce(abi::miopenHandle_t h, Scratch &scratch,
+                         abi::miopenReduceTensorOp_t op, const TensorDesc &xd,
+                         const void *x, const TensorDesc &yd, void *y) {
+  requireMiopenKernelType(xd, "miopenReduceTensor");
+  if (xd.rank() != yd.rank() || xd.rank() < 2 ||
+      xd.elements() <= kMiopenReduceChunkElements || xd.dims[0] <= 1 ||
+      yd.dims[0] == xd.dims[0]) {
+    miopenReduceStage(h, scratch, op, xd, x, yd, y);
+    return;
+  }
+  TensorDesc td(yd.type, yd.dims);
+  td.dims[0] = xd.dims[0];
+  if (td.dims == xd.dims) {
+    miopenReduceOnce(h, scratch, op, xd, x, yd, y);
+    return;
+  }
+  void *t = scratch.get(td.bytes());
+  miopenReduceStage(h, scratch, op, xd, x, td, t);
+  miopenReduceOnce(h, scratch, op, td, t, yd, y);
 }
 
 void MiOpenBackend::tensorReduceSum(const TensorDesc &xd, const void *x,
@@ -2120,6 +2181,15 @@ void MiOpenBackend::tensorReduceNorm2(const TensorDesc &xd, const void *x,
   Handle h(native_->mutex, native_->handles, ctx);
   Scratch scratch(ctx);
   miopenReduce(h.v, scratch, miopenReduceTensorNorm2, xd, x, yd, y);
+}
+
+void MiOpenBackend::tensorReduceAmax(const TensorDesc &xd, const void *x,
+                                     const TensorDesc &yd, void *y,
+                                     const ExecutionContext &ctx) {
+  requireRocm(ctx, "tensorReduceAmax");
+  Handle h(native_->mutex, native_->handles, ctx);
+  Scratch scratch(ctx);
+  miopenReduce(h.v, scratch, miopenReduceTensorAmax, xd, x, yd, y);
 }
 
 void MiOpenBackend::tensorFill(const TensorDesc &yd, void *y, float value,
@@ -2626,6 +2696,7 @@ DnnSupport MiOpenBackend::supports(const DnnCapabilityQuery &query,
     case DnnOperation::TensorReduceMean:
     case DnnOperation::TensorReduceNorm1:
     case DnnOperation::TensorReduceNorm2:
+    case DnnOperation::TensorReduceAmax:
       if (x.type == DataType::BFloat16)
         return DnnSupport::no(
             "MIOpen has no BFloat16 kernel for miopenReduceTensor");

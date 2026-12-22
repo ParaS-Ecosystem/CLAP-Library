@@ -507,5 +507,51 @@ validateAttention(const AttentionDesc &a, const TensorDesc &q,
   return shape;
 }
 
+constexpr std::size_t kReductionStagedMinElements = std::size_t(1) << 20;
+constexpr std::size_t kReductionStageMinOutputs = std::size_t(1) << 17;
+
+inline std::vector<TensorDesc> reductionStages(const TensorDesc &x,
+                                               const TensorDesc &y) {
+  std::vector<TensorDesc> stages;
+  std::vector<std::size_t> axes;
+  if (x.rank() == y.rank() && x.elements() >= kReductionStagedMinElements) {
+    for (std::size_t i = 0; i < x.rank(); ++i)
+      if (y.dims[i] == 1 && x.dims[i] > 1)
+        axes.push_back(i);
+  }
+  const auto s = x.effectiveStrides();
+  std::stable_sort(axes.begin(), axes.end(),
+                   [&](std::size_t a, std::size_t b) { return s[a] < s[b]; });
+
+  std::vector<std::int64_t> dims = x.dims;
+  const std::size_t outputs = y.elements();
+  while (axes.size() > 1 && outputs < kReductionStageMinOutputs) {
+    std::size_t kept = 1;
+    for (std::size_t k = 1; k < axes.size(); ++k)
+      kept *= static_cast<std::size_t>(dims[axes[k]]);
+    std::size_t take = 1;
+    while (take + 1 < axes.size() &&
+           outputs * (kept / static_cast<std::size_t>(dims[axes[take]])) >=
+               kReductionStageMinOutputs) {
+      kept /= static_cast<std::size_t>(dims[axes[take]]);
+      ++take;
+    }
+    for (std::size_t k = 0; k < take; ++k)
+      dims[axes[k]] = 1;
+    axes.erase(axes.begin(), axes.begin() + static_cast<std::ptrdiff_t>(take));
+    std::sort(axes.begin(), axes.end(),
+              [](std::size_t a, std::size_t b) { return a > b; });
+    stages.emplace_back(y.type, dims);
+  }
+  stages.push_back(y);
+  return stages;
+}
+
+inline TensorDesc batchSlice(const TensorDesc &d, std::int64_t count) {
+  TensorDesc s(d.type, d.dims, d.effectiveStrides());
+  s.dims[0] = count;
+  return s;
+}
+
 } // namespace dnn_contract
 } // namespace clap

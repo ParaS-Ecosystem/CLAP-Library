@@ -25,9 +25,13 @@ void RocBlasBackend::gemm(Layout layout, Transpose transA, Transpose transB,
                           int m, int n, int k, float alpha, const float *A,
                           int lda, const float *B, int ldb, float beta,
                           float *C, int ldc) {
-  size_t sizeA = lda * ((transA == Transpose::NoTrans) ? k : m);
-  size_t sizeB = ldb * ((transB == Transpose::NoTrans) ? n : k);
-  size_t sizeC = ldc * n;
+  const size_t sizeA =
+      static_cast<size_t>(lda) *
+      static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
+  const size_t sizeB =
+      static_cast<size_t>(ldb) *
+      static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
+  const size_t sizeC = static_cast<size_t>(ldc) * static_cast<size_t>(n);
 
   float *d_A = nullptr;
   float *d_B = nullptr;
@@ -58,9 +62,13 @@ void RocBlasBackend::gemm(Layout layout, Transpose transA, Transpose transB,
                           int m, int n, int k, double alpha, const double *A,
                           int lda, const double *B, int ldb, double beta,
                           double *C, int ldc) {
-  size_t sizeA = lda * ((transA == Transpose::NoTrans) ? k : m);
-  size_t sizeB = ldb * ((transB == Transpose::NoTrans) ? n : k);
-  size_t sizeC = ldc * n;
+  const size_t sizeA =
+      static_cast<size_t>(lda) *
+      static_cast<size_t>(transA == Transpose::NoTrans ? k : m);
+  const size_t sizeB =
+      static_cast<size_t>(ldb) *
+      static_cast<size_t>(transB == Transpose::NoTrans ? n : k);
+  const size_t sizeC = static_cast<size_t>(ldc) * static_cast<size_t>(n);
 
   double *d_A = nullptr;
   double *d_B = nullptr;

@@ -1903,17 +1903,21 @@ rocblas_status (*p_rocblas_zhpr2)(
     rocblas_int incx, const std::complex<double> *Y, rocblas_int incy,
     std::complex<double> *AP) = nullptr;
 
-rocblas_status (*p_rocblas_sgbmv)(
-    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
-    rocblas_int n, rocblas_int KL, rocblas_int KU, const float *alpha,
-    const float *A, rocblas_int lda, const float *X, rocblas_int incx,
-    const float *beta, float *Y, rocblas_int incy) = nullptr;
+rocblas_status (*p_rocblas_sgbmv)(rocblas_handle handle,
+                                  rocblas_operation trans, rocblas_int m,
+                                  rocblas_int n, rocblas_int KL, rocblas_int KU,
+                                  const float *alpha, const float *A,
+                                  rocblas_int lda, const float *X,
+                                  rocblas_int incx, const float *beta, float *Y,
+                                  rocblas_int incy) = nullptr;
 
-rocblas_status (*p_rocblas_dgbmv)(
-    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
-    rocblas_int n, rocblas_int KL, rocblas_int KU, const double *alpha,
-    const double *A, rocblas_int lda, const double *X, rocblas_int incx,
-    const double *beta, double *Y, rocblas_int incy) = nullptr;
+rocblas_status (*p_rocblas_dgbmv)(rocblas_handle handle,
+                                  rocblas_operation trans, rocblas_int m,
+                                  rocblas_int n, rocblas_int KL, rocblas_int KU,
+                                  const double *alpha, const double *A,
+                                  rocblas_int lda, const double *X,
+                                  rocblas_int incx, const double *beta,
+                                  double *Y, rocblas_int incy) = nullptr;
 
 rocblas_status (*p_rocblas_cgbmv)(
     rocblas_handle handle, rocblas_operation trans, rocblas_int m,
@@ -1948,8 +1952,8 @@ rocblas_status (*p_rocblas_zhbmv)(
 rocblas_status (*p_rocblas_sspmv)(rocblas_handle handle, rocblas_fill uplo,
                                   rocblas_int n, const float *alpha,
                                   const float *Ap, const float *x,
-                                  rocblas_int incX, const float *beta,
-                                  float *y, rocblas_int incY) = nullptr;
+                                  rocblas_int incX, const float *beta, float *y,
+                                  rocblas_int incY) = nullptr;
 
 rocblas_status (*p_rocblas_dspmv)(rocblas_handle handle, rocblas_fill uplo,
                                   rocblas_int n, const double *alpha,

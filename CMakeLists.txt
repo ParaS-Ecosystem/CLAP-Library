@@ -129,6 +129,7 @@ if(BUILD_LAPACK_EXAMPLES)
         gesv_device_s gesv_device_d gesv_device_c gesv_device_z
         getri_s getri_d getri_c getri_z
         potrf_s potrf_d potrf_c potrf_z
+        ormqr_s ormqr_d unmqr_c unmqr_z
     )
 
     foreach(ex IN LISTS LAPACK_EXAMPLES)

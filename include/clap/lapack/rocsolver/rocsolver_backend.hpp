@@ -268,6 +268,25 @@ public:
               rocblas_int lda, rocblas_double_complex *B, rocblas_int ldb,
               rocblas_int *info) override;
 
+  void sormqr(Layout layout, Side side, Transpose trans, rocblas_int m,
+              rocblas_int n, rocblas_int k, const float *a, rocblas_int lda,
+              const float *tau, float *c, rocblas_int ldc, int *info) override;
+
+  void dormqr(Layout layout, Side side, Transpose trans, rocblas_int m,
+              rocblas_int n, rocblas_int k, const double *a, rocblas_int lda,
+              const double *tau, double *c, rocblas_int ldc,
+              int *info) override;
+
+  void cunmqr(Layout layout, Side side, Transpose trans, rocblas_int m,
+              rocblas_int n, rocblas_int k, const rocblas_float_complex *a,
+              rocblas_int lda, const rocblas_float_complex *tau,
+              rocblas_float_complex *c, rocblas_int ldc, int *info) override;
+
+  void zunmqr(Layout layout, Side side, Transpose trans, rocblas_int m,
+              rocblas_int n, rocblas_int k, const rocblas_double_complex *a,
+              rocblas_int lda, const rocblas_double_complex *tau,
+              rocblas_double_complex *c, rocblas_int ldc, int *info) override;
+
 private:
   rocsolver_handle m_handle;
 
@@ -333,6 +352,16 @@ private:
   template <typename T, typename R>
   void heev_impl(Job jobz, Uplo uplo, rocblas_int n, T *A, rocblas_int lda,
                  R *w, rocblas_int *info);
+
+  template <typename T>
+  void ormqr_impl(Side side, Transpose trans, rocblas_int m, rocblas_int n,
+                  rocblas_int k, const T *a, rocblas_int lda, const T *tau,
+                  T *c, rocblas_int ldc, int *info);
+
+  template <typename T>
+  void unmqr_impl(Side side, Transpose trans, rocblas_int m, rocblas_int n,
+                  rocblas_int k, const T *a, rocblas_int lda, const T *tau,
+                  T *c, rocblas_int ldc, int *info);
 };
 
 } // namespace clap

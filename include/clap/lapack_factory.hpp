@@ -371,6 +371,27 @@ public:
                       lapack_complex_double *B, lapack_int ldb,
                       lapack_int *info) = 0;
 
+  virtual void sormqr(Layout layout, Side side, Transpose trans, lapack_int m,
+                      lapack_int n, lapack_int k, const float *a,
+                      lapack_int lda, const float *tau, float *c,
+                      lapack_int ldc, int *info) = 0;
+
+  virtual void dormqr(Layout layout, Side side, Transpose trans, lapack_int m,
+                      lapack_int n, lapack_int k, const double *a,
+                      lapack_int lda, const double *tau, double *c,
+                      lapack_int ldc, int *info) = 0;
+
+  virtual void cunmqr(Layout layout, Side side, Transpose trans, lapack_int m,
+                      lapack_int n, lapack_int k, const lapack_complex_float *a,
+                      lapack_int lda, const lapack_complex_float *tau,
+                      lapack_complex_float *c, lapack_int ldc, int *info) = 0;
+
+  virtual void zunmqr(Layout layout, Side side, Transpose trans, lapack_int m,
+                      lapack_int n, lapack_int k,
+                      const lapack_complex_double *a, lapack_int lda,
+                      const lapack_complex_double *tau,
+                      lapack_complex_double *c, lapack_int ldc, int *info) = 0;
+
   virtual BackendType backend_type() const noexcept { return BackendType::CPU; }
 };
 

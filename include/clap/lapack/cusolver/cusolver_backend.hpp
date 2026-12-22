@@ -217,6 +217,22 @@ public:
               int nrhs, const cuDoubleComplex *A, int lda, cuDoubleComplex *B,
               int ldb, int *info) override;
 
+  void sormqr(Layout layout, Side side, Transpose trans, int m, int n, int k,
+              const float *a, int lda, const float *tau, float *c, int ldc,
+              int *info) override;
+
+  void dormqr(Layout layout, Side side, Transpose trans, int m, int n, int k,
+              const double *a, int lda, const double *tau, double *c, int ldc,
+              int *info) override;
+
+  void cunmqr(Layout layout, Side side, Transpose trans, int m, int n, int k,
+              const cuComplex *a, int lda, const cuComplex *tau, cuComplex *c,
+              int ldc, int *info) override;
+
+  void zunmqr(Layout layout, Side side, Transpose trans, int m, int n, int k,
+              const cuDoubleComplex *a, int lda, const cuDoubleComplex *tau,
+              cuDoubleComplex *c, int ldc, int *info) override;
+
 private:
   cusolverDnHandle_t m_handle;
   std::shared_ptr<void> m_getrf_workspace;
@@ -269,6 +285,14 @@ private:
 
   template <typename T, typename R>
   void heev_impl(Job jobz, Uplo uplo, int n, T *A, int lda, R *w, int *info);
+
+  template <typename T>
+  void ormqr_impl(Side side, Transpose trans, int m, int n, int k, const T *A,
+                  int lda, const T *tau, T *C, int ldc, int *info);
+
+  template <typename T>
+  void unmqr_impl(Side side, Transpose trans, int m, int n, int k, const T *A,
+                  int lda, const T *tau, T *C, int ldc, int *info);
 };
 
 } // namespace clap

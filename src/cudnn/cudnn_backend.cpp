@@ -1259,6 +1259,14 @@ void launchEltwise(EltwiseModules &modules, const char *op, DataType type,
     throw std::runtime_error("cuLaunchKernel failed for " + name);
 }
 
+bool packedFloat16(std::initializer_list<const TensorDesc *> tensors) {
+  for (const TensorDesc *t : tensors) {
+    if (!t->isPacked() || t->type != DataType::Float16)
+      return false;
+  }
+  return true;
+}
+
 void requirePackedEltwise(std::initializer_list<const TensorDesc *> tensors,
                           const char *where) {
   for (const TensorDesc *t : tensors) {
@@ -2547,6 +2555,15 @@ void CuDnnBackend::activationBackward(const ActivationDesc &a,
     return;
   }
 
+  if (a.mode == ActivationMode::ReLU && packedFloat16({&xd, &dyd, &dxd})) {
+    std::lock_guard<std::recursive_mutex> lock(native_->mutex);
+    dnn_contract::trace("CUDA", "activationBackward(ReLU Float16)",
+                        "CLAP runtime-compiled CUDA kernel");
+    launchEltwise(native_->eltwise, "relu_backward", xd.type, ctx, x, dy, dx,
+                  xd.elements());
+    return;
+  }
+
   ScopedHandle handle(native_->mutex, native_->handles, ctx);
   StreamScratch scratch(ctx);
 
@@ -3814,6 +3831,11 @@ DnnSupport CuDnnBackend::supports(const DnnCapabilityQuery &query,
             "composed from native cuDNN primitives: cudnnOpTensor (MAX/MIN) "
             "forward, cudnnActivationBackward(RELU) + cudnnOpTensor backward");
       }
+      if (query.operation == DnnOperation::ActivationBackward &&
+          query.activation.mode == ActivationMode::ReLU &&
+          x.type == DataType::Float16 && x.isPacked())
+        return DnnSupport::yes("CLAP runtime-compiled CUDA kernel for packed "
+                               "Float16 ReLU backward");
       return DnnSupport::yes(
           query.activation.mode == ActivationMode::SiLU
               ? "cudnnActivation* with CUDNN_ACTIVATION_SWISH (beta = 1)"

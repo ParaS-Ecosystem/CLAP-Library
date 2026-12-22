@@ -717,31 +717,31 @@ extern int (*p_cblas_izamax)(int, const std::complex<double> *, int);
 // Level 2
 
 extern void (*p_cblas_sgemv)(const CBLAS_ORDER Order,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t m,
-                             std::int64_t n, const float alpha, const float *A,
-                             std::int64_t lda, const float *x,
-                             std::int64_t incx, const float beta, float *y,
-                             std::int64_t incy);
+                             const CBLAS_TRANSPOSE Trans, int m,
+                             int n, const float alpha, const float *A,
+                             int lda, const float *x,
+                             int incx, const float beta, float *y,
+                             int incy);
 extern void (*p_cblas_dgemv)(const CBLAS_ORDER Order,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t m,
-                             std::int64_t n, const double alpha,
-                             const double *A, std::int64_t lda, const double *x,
-                             std::int64_t incx, const double beta, double *y,
-                             std::int64_t incy);
+                             const CBLAS_TRANSPOSE Trans, int m,
+                             int n, const double alpha,
+                             const double *A, int lda, const double *x,
+                             int incx, const double beta, double *y,
+                             int incy);
 extern void (*p_cblas_cgemv)(const CBLAS_ORDER Order,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t m,
-                             std::int64_t n, const std::complex<float> *alpha,
-                             const std::complex<float> *A, std::int64_t lda,
-                             const std::complex<float> *x, std::int64_t incx,
+                             const CBLAS_TRANSPOSE Trans, int m,
+                             int n, const std::complex<float> *alpha,
+                             const std::complex<float> *A, int lda,
+                             const std::complex<float> *x, int incx,
                              const std::complex<float> *beta,
-                             std::complex<float> *y, std::int64_t incy);
+                             std::complex<float> *y, int incy);
 extern void (*p_cblas_zgemv)(const CBLAS_ORDER Order,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t m,
-                             std::int64_t n, const std::complex<double> *alpha,
-                             const std::complex<double> *A, std::int64_t lda,
-                             const std::complex<double> *x, std::int64_t incx,
+                             const CBLAS_TRANSPOSE Trans, int m,
+                             int n, const std::complex<double> *alpha,
+                             const std::complex<double> *A, int lda,
+                             const std::complex<double> *x, int incx,
                              const std::complex<double> *beta,
-                             std::complex<double> *y, std::int64_t incy);
+                             std::complex<double> *y, int incy);
 extern void (*p_cblas_ssymv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              const int N, const float alpha, const float *A,
                              const int lda, const float *X, const int incX,
@@ -751,86 +751,86 @@ extern void (*p_cblas_dsymv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              const int lda, const double *X, const int incX,
                              const double beta, double *Y, const int incY);
 extern void (*p_cblas_chemv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<float> *alpha,
-                             const std::complex<float> *A, std::int64_t lda,
-                             const std::complex<float> *x, std::int64_t incx,
+                             int n, const std::complex<float> *alpha,
+                             const std::complex<float> *A, int lda,
+                             const std::complex<float> *x, int incx,
                              const std::complex<float> *beta,
-                             std::complex<float> *y, std::int64_t incy);
+                             std::complex<float> *y, int incy);
 extern void (*p_cblas_zhemv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<double> *alpha,
-                             const std::complex<double> *A, std::int64_t lda,
-                             const std::complex<double> *x, std::int64_t incx,
+                             int n, const std::complex<double> *alpha,
+                             const std::complex<double> *A, int lda,
+                             const std::complex<double> *x, int incx,
                              const std::complex<double> *beta,
-                             std::complex<double> *y, std::int64_t incy);
+                             std::complex<double> *y, int incy);
 extern void (*p_cblas_strmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const float *A, std::int64_t lda,
-                             float *X, std::int64_t incx);
+                             int n, const float *A, int lda,
+                             float *X, int incx);
 extern void (*p_cblas_dtrmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const double *A, std::int64_t lda,
-                             double *X, std::int64_t incx);
+                             int n, const double *A, int lda,
+                             double *X, int incx);
 extern void (*p_cblas_ctrmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<float> *A,
-                             std::int64_t lda, std::complex<float> *X,
-                             std::int64_t incx);
+                             int n, const std::complex<float> *A,
+                             int lda, std::complex<float> *X,
+                             int incx);
 extern void (*p_cblas_ztrmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<double> *A,
-                             std::int64_t lda, std::complex<double> *X,
-                             std::int64_t incx);
+                             int n, const std::complex<double> *A,
+                             int lda, std::complex<double> *X,
+                             int incx);
 extern void (*p_cblas_strsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const float *A, std::int64_t lda,
-                             float *X, std::int64_t incX);
+                             int n, const float *A, int lda,
+                             float *X, int incX);
 extern void (*p_cblas_dtrsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const double *A, std::int64_t lda,
-                             double *X, std::int64_t incx);
+                             int n, const double *A, int lda,
+                             double *X, int incx);
 extern void (*p_cblas_ctrsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<float> *A,
-                             std::int64_t lda, std::complex<float> *X,
-                             std::int64_t incX);
+                             int n, const std::complex<float> *A,
+                             int lda, std::complex<float> *X,
+                             int incX);
 extern void (*p_cblas_ztrsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<double> *A,
-                             std::int64_t lda, std::complex<double> *X,
-                             std::int64_t incX);
-extern void (*p_cblas_cgerc)(const CBLAS_ORDER Order, std::int64_t m,
-                             std::int64_t n, const std::complex<float> *alpha,
-                             const std::complex<float> *X, std::int64_t incx,
-                             const std::complex<float> *Y, std::int64_t incy,
-                             std::complex<float> *A, std::int64_t lda);
-extern void (*p_cblas_zgerc)(const CBLAS_ORDER Order, std::int64_t m,
-                             std::int64_t n, const std::complex<double> *alpha,
-                             const std::complex<double> *X, std::int64_t incx,
-                             const std::complex<double> *Y, std::int64_t incy,
-                             std::complex<double> *A, std::int64_t lda);
+                             int n, const std::complex<double> *A,
+                             int lda, std::complex<double> *X,
+                             int incX);
+extern void (*p_cblas_cgerc)(const CBLAS_ORDER Order, int m,
+                             int n, const std::complex<float> *alpha,
+                             const std::complex<float> *X, int incx,
+                             const std::complex<float> *Y, int incy,
+                             std::complex<float> *A, int lda);
+extern void (*p_cblas_zgerc)(const CBLAS_ORDER Order, int m,
+                             int n, const std::complex<double> *alpha,
+                             const std::complex<double> *X, int incx,
+                             const std::complex<double> *Y, int incy,
+                             std::complex<double> *A, int lda);
 extern void (*p_cblas_sger)(const CBLAS_ORDER Order, int m, int n,
                             const float alpha, const float *X, int incx,
                             const float *Y, int incy, float *A, int lda);
-extern void (*p_cblas_dger)(const CBLAS_ORDER Order, std::int64_t m,
-                            std::int64_t n, const double alpha, const double *X,
-                            std::int64_t incx, const double *Y,
-                            std::int64_t incy, double *A, std::int64_t lda);
-extern void (*p_cblas_cgeru)(const CBLAS_ORDER Order, std::int64_t m,
-                             std::int64_t n, const std::complex<float> *alpha,
-                             const std::complex<float> *X, std::int64_t incx,
-                             const std::complex<float> *Y, std::int64_t incy,
-                             std::complex<float> *A, std::int64_t lda);
-extern void (*p_cblas_zgeru)(const CBLAS_ORDER Order, std::int64_t m,
-                             std::int64_t n, const std::complex<double> *alpha,
-                             const std::complex<double> *X, std::int64_t incx,
-                             const std::complex<double> *Y, std::int64_t incy,
-                             std::complex<double> *A, std::int64_t lda);
+extern void (*p_cblas_dger)(const CBLAS_ORDER Order, int m,
+                            int n, const double alpha, const double *X,
+                            int incx, const double *Y,
+                            int incy, double *A, int lda);
+extern void (*p_cblas_cgeru)(const CBLAS_ORDER Order, int m,
+                             int n, const std::complex<float> *alpha,
+                             const std::complex<float> *X, int incx,
+                             const std::complex<float> *Y, int incy,
+                             std::complex<float> *A, int lda);
+extern void (*p_cblas_zgeru)(const CBLAS_ORDER Order, int m,
+                             int n, const std::complex<double> *alpha,
+                             const std::complex<double> *X, int incx,
+                             const std::complex<double> *Y, int incy,
+                             std::complex<double> *A, int lda);
 extern void (*p_cblas_ssyr)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const float alpha, const float *X,
-                            std::int64_t incX, float *A, std::int64_t lda);
+                            int n, const float alpha, const float *X,
+                            int incX, float *A, int lda);
 extern void (*p_cblas_dsyr)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const double alpha, const double *X,
-                            std::int64_t incX, double *A, std::int64_t lda);
+                            int n, const double alpha, const double *X,
+                            int incX, double *A, int lda);
 extern void (*p_cblas_ssyr2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              int n, const float alpha, const float *X, int incX,
                              const float *Y, int incY, float *A, int lda);
@@ -839,394 +839,394 @@ extern void (*p_cblas_dsyr2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              int incX, const double *Y, int incY, double *A,
                              int lda);
 extern void (*p_cblas_cher)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const float alpha,
-                            const std::complex<float> *x, std::int64_t incx,
-                            std::complex<float> *A, std::int64_t lda);
+                            int n, const float alpha,
+                            const std::complex<float> *x, int incx,
+                            std::complex<float> *A, int lda);
 extern void (*p_cblas_zher)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const double alpha,
-                            const std::complex<double> *x, std::int64_t incx,
-                            std::complex<double> *A, std::int64_t lda);
+                            int n, const double alpha,
+                            const std::complex<double> *x, int incx,
+                            std::complex<double> *A, int lda);
 extern void (*p_cblas_cher2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<float> *alpha,
-                             const std::complex<float> *x, std::int64_t incx,
-                             const std::complex<float> *y, std::int64_t incy,
-                             std::complex<float> *A, std::int64_t lda);
+                             int n, const std::complex<float> *alpha,
+                             const std::complex<float> *x, int incx,
+                             const std::complex<float> *y, int incy,
+                             std::complex<float> *A, int lda);
 extern void (*p_cblas_zher2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<double> *alpha,
-                             const std::complex<double> *x, std::int64_t incx,
-                             const std::complex<double> *y, std::int64_t incy,
-                             std::complex<double> *A, std::int64_t lda);
+                             int n, const std::complex<double> *alpha,
+                             const std::complex<double> *x, int incx,
+                             const std::complex<double> *y, int incy,
+                             std::complex<double> *A, int lda);
 extern void (*p_cblas_chpr)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const float alpha,
-                            const std::complex<float> *X, std::int64_t incx,
+                            int n, const float alpha,
+                            const std::complex<float> *X, int incx,
                             std::complex<float> *ap);
 extern void (*p_cblas_zhpr)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const double alpha,
-                            const std::complex<double> *X, std::int64_t incx,
+                            int n, const double alpha,
+                            const std::complex<double> *X, int incx,
                             std::complex<double> *ap);
 extern void (*p_cblas_chpr2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<float> *alpha,
-                             const std::complex<float> *X, std::int64_t incx,
-                             const std::complex<float> *Y, std::int64_t incy,
+                             int n, const std::complex<float> *alpha,
+                             const std::complex<float> *X, int incx,
+                             const std::complex<float> *Y, int incy,
                              std::complex<float> *ap);
 extern void (*p_cblas_zhpr2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<double> *alpha,
-                             const std::complex<double> *X, std::int64_t incx,
-                             const std::complex<double> *Y, std::int64_t incy,
+                             int n, const std::complex<double> *alpha,
+                             const std::complex<double> *X, int incx,
+                             const std::complex<double> *Y, int incy,
                              std::complex<double> *ap);
 extern void (*p_cblas_sgbmv)(const CBLAS_ORDER Order, CBLAS_TRANSPOSE trans,
-                             std::int64_t m, std::int64_t n, std::int64_t KL,
-                             std::int64_t KU, const float alpha, const float *A,
-                             std::int64_t lda, const float *X,
-                             std::int64_t incX, const float beta, float *Y,
-                             std::int64_t incY);
+                             int m, int n, int KL,
+                             int KU, const float alpha, const float *A,
+                             int lda, const float *X,
+                             int incX, const float beta, float *Y,
+                             int incY);
 extern void (*p_cblas_dgbmv)(const CBLAS_ORDER Order, CBLAS_TRANSPOSE trans,
-                             std::int64_t m, std::int64_t n, std::int64_t KL,
-                             std::int64_t KU, const double alpha,
-                             const double *A, std::int64_t lda, const double *X,
-                             std::int64_t incX, const double beta, double *Y,
-                             std::int64_t incY);
+                             int m, int n, int KL,
+                             int KU, const double alpha,
+                             const double *A, int lda, const double *X,
+                             int incX, const double beta, double *Y,
+                             int incY);
 extern void (*p_cblas_cgbmv)(const CBLAS_ORDER Order, CBLAS_TRANSPOSE trans,
-                             std::int64_t m, std::int64_t n, std::int64_t KL,
-                             std::int64_t KU, const std::complex<float> *alpha,
-                             const std::complex<float> *A, std::int64_t lda,
-                             const std::complex<float> *X, std::int64_t incX,
+                             int m, int n, int KL,
+                             int KU, const std::complex<float> *alpha,
+                             const std::complex<float> *A, int lda,
+                             const std::complex<float> *X, int incX,
                              const std::complex<float> *beta,
-                             std::complex<float> *Y, std::int64_t incY);
+                             std::complex<float> *Y, int incY);
 extern void (*p_cblas_zgbmv)(const CBLAS_ORDER Order, CBLAS_TRANSPOSE trans,
-                             std::int64_t m, std::int64_t n, std::int64_t KL,
-                             std::int64_t KU, const std::complex<double> *alpha,
-                             const std::complex<double> *A, std::int64_t lda,
-                             const std::complex<double> *X, std::int64_t incX,
+                             int m, int n, int KL,
+                             int KU, const std::complex<double> *alpha,
+                             const std::complex<double> *A, int lda,
+                             const std::complex<double> *X, int incX,
                              const std::complex<double> *beta,
-                             std::complex<double> *Y, std::int64_t incY);
+                             std::complex<double> *Y, int incY);
 extern void (*p_cblas_chbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, std::int64_t k,
+                             int n, int k,
                              const std::complex<float> *alpha,
-                             const std::complex<float> *A, std::int64_t lda,
-                             const std::complex<float> *X, std::int64_t incx,
+                             const std::complex<float> *A, int lda,
+                             const std::complex<float> *X, int incx,
                              const std::complex<float> *beta,
-                             std::complex<float> *Y, std::int64_t incy);
+                             std::complex<float> *Y, int incy);
 extern void (*p_cblas_zhbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, std::int64_t k,
+                             int n, int k,
                              const std::complex<double> *alpha,
-                             const std::complex<double> *A, std::int64_t lda,
-                             const std::complex<double> *X, std::int64_t incx,
+                             const std::complex<double> *A, int lda,
+                             const std::complex<double> *X, int incx,
                              const std::complex<double> *beta,
-                             std::complex<double> *Y, std::int64_t incy);
+                             std::complex<double> *Y, int incy);
 
 extern void (*p_cblas_ssbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, std::int64_t k, const float alpha,
-                             const float *A, std::int64_t lda, const float *X,
-                             std::int64_t incx, const float beta, float *Y,
-                             std::int64_t incy);
+                             int n, int k, const float alpha,
+                             const float *A, int lda, const float *X,
+                             int incx, const float beta, float *Y,
+                             int incy);
 extern void (*p_cblas_dsbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, std::int64_t k, const double alpha,
-                             const double *A, std::int64_t lda, const double *X,
-                             std::int64_t incx, const double beta, double *Y,
-                             std::int64_t incy);
+                             int n, int k, const double alpha,
+                             const double *A, int lda, const double *X,
+                             int incx, const double beta, double *Y,
+                             int incy);
 
 extern void (*p_cblas_stbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t K, const float *A,
-                             std::int64_t lda, float *X, std::int64_t incX);
+                             int n, int K, const float *A,
+                             int lda, float *X, int incX);
 
 extern void (*p_cblas_dtbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t K, const double *A,
-                             std::int64_t lda, double *X, std::int64_t incX);
+                             int n, int K, const double *A,
+                             int lda, double *X, int incX);
 
 extern void (*p_cblas_ctbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t k,
-                             const std::complex<float> *A, std::int64_t lda,
-                             std::complex<float> *X, std::int64_t incx);
+                             int n, int k,
+                             const std::complex<float> *A, int lda,
+                             std::complex<float> *X, int incx);
 
 extern void (*p_cblas_ztbmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t k,
-                             const std::complex<double> *A, std::int64_t lda,
-                             std::complex<double> *X, std::int64_t incx);
+                             int n, int k,
+                             const std::complex<double> *A, int lda,
+                             std::complex<double> *X, int incx);
 
 extern void (*p_cblas_stbsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t K, const float *A,
-                             std::int64_t lda, float *X, std::int64_t incX);
+                             int n, int K, const float *A,
+                             int lda, float *X, int incX);
 
 extern void (*p_cblas_dtbsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t K, const double *A,
-                             std::int64_t lda, double *X, std::int64_t incX);
+                             int n, int K, const double *A,
+                             int lda, double *X, int incX);
 
 extern void (*p_cblas_ctbsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t K,
-                             const std::complex<float> *A, std::int64_t lda,
-                             std::complex<float> *X, std::int64_t incx);
+                             int n, int K,
+                             const std::complex<float> *A, int lda,
+                             std::complex<float> *X, int incx);
 
 extern void (*p_cblas_ztbsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, std::int64_t K,
-                             const std::complex<double> *A, std::int64_t lda,
-                             std::complex<double> *X, std::int64_t incx);
+                             int n, int K,
+                             const std::complex<double> *A, int lda,
+                             std::complex<double> *X, int incx);
 
 extern void (*p_cblas_chpmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<float> *alpha,
+                             int n, const std::complex<float> *alpha,
                              const std::complex<float> *Ap,
-                             const std::complex<float> *X, std::int64_t incx,
+                             const std::complex<float> *X, int incx,
                              const std::complex<float> *beta,
-                             std::complex<float> *Y, std::int64_t incy);
+                             std::complex<float> *Y, int incy);
 
 extern void (*p_cblas_zhpmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const std::complex<double> *alpha,
+                             int n, const std::complex<double> *alpha,
                              const std::complex<double> *Ap,
-                             const std::complex<double> *X, std::int64_t incx,
+                             const std::complex<double> *X, int incx,
                              const std::complex<double> *beta,
-                             std::complex<double> *Y, std::int64_t incy);
+                             std::complex<double> *Y, int incy);
 
 extern void (*p_cblas_sspmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const float alpha, const float *Ap,
-                             const float *x, std::int64_t incX,
-                             const float beta, float *y, std::int64_t incY);
+                             int n, const float alpha, const float *Ap,
+                             const float *x, int incX,
+                             const float beta, float *y, int incY);
 
 extern void (*p_cblas_dspmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const double alpha,
+                             int n, const double alpha,
                              const double *Ap, const double *x,
-                             std::int64_t incX, const double beta, double *y,
-                             std::int64_t incY);
+                             int incX, const double beta, double *y,
+                             int incY);
 
 extern void (*p_cblas_stpmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const float *Ap, float *X,
-                             std::int64_t incX);
+                             int n, const float *Ap, float *X,
+                             int incX);
 
 extern void (*p_cblas_dtpmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const double *Ap, double *X,
-                             std::int64_t incX);
+                             int n, const double *Ap, double *X,
+                             int incX);
 
 extern void (*p_cblas_ctpmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<float> *Ap,
-                             std::complex<float> *X, std::int64_t incx);
+                             int n, const std::complex<float> *Ap,
+                             std::complex<float> *X, int incx);
 
 extern void (*p_cblas_ztpmv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<double> *Ap,
-                             std::complex<double> *X, std::int64_t incx);
+                             int n, const std::complex<double> *Ap,
+                             std::complex<double> *X, int incx);
 
 extern void (*p_cblas_stpsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const float *Ap, float *X,
-                             std::int64_t incX);
+                             int n, const float *Ap, float *X,
+                             int incX);
 
 extern void (*p_cblas_dtpsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const double *Ap, double *X,
-                             std::int64_t incX);
+                             int n, const double *Ap, double *X,
+                             int incX);
 
 extern void (*p_cblas_ctpsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<float> *Ap,
-                             std::complex<float> *X, std::int64_t incX);
+                             int n, const std::complex<float> *Ap,
+                             std::complex<float> *X, int incX);
 
 extern void (*p_cblas_ztpsv)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
                              CBLAS_TRANSPOSE trans, CBLAS_DIAG diag,
-                             std::int64_t n, const std::complex<double> *Ap,
-                             std::complex<double> *X, std::int64_t incX);
+                             int n, const std::complex<double> *Ap,
+                             std::complex<double> *X, int incX);
 
 extern void (*p_cblas_sspr)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const float alpha, const float *X,
-                            std::int64_t incX, float *Ap);
+                            int n, const float alpha, const float *X,
+                            int incX, float *Ap);
 
 extern void (*p_cblas_dspr)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                            std::int64_t n, const double alpha, const double *X,
-                            std::int64_t incX, double *Ap);
+                            int n, const double alpha, const double *X,
+                            int incX, double *Ap);
 
 extern void (*p_cblas_sspr2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const float alpha, const float *X,
-                             std::int64_t incX, const float *Y,
-                             std::int64_t incY, float *A);
+                             int n, const float alpha, const float *X,
+                             int incX, const float *Y,
+                             int incY, float *A);
 
 extern void (*p_cblas_dspr2)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             std::int64_t n, const double alpha,
-                             const double *X, std::int64_t incX,
-                             const double *Y, std::int64_t incY, double *A);
+                             int n, const double alpha,
+                             const double *X, int incX,
+                             const double *Y, int incY, double *A);
 
 // Level 3
 
 extern void (*p_cblas_sgemm)(const CBLAS_ORDER Order,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_TRANSPOSE TransB, std::int64_t M,
-                             std::int64_t N, std::int64_t K, const float alpha,
-                             const float *A, std::int64_t lda, const float *B,
-                             std::int64_t ldb, const float beta, float *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE TransB, int M,
+                             int N, int K, const float alpha,
+                             const float *A, int lda, const float *B,
+                             int ldb, const float beta, float *C,
+                             int ldc);
 extern void (*p_cblas_dgemm)(const CBLAS_ORDER Order,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_TRANSPOSE TransB, std::int64_t M,
-                             std::int64_t N, std::int64_t K, const double alpha,
-                             const double *A, std::int64_t lda, const double *B,
-                             std::int64_t ldb, const double beta, double *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE TransB, int M,
+                             int N, int K, const double alpha,
+                             const double *A, int lda, const double *B,
+                             int ldb, const double beta, double *C,
+                             int ldc);
 extern void (*p_cblas_ssymm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
-                             const CBLAS_UPLO Uplo, std::int64_t M,
-                             std::int64_t N, const float alpha, const float *A,
-                             std::int64_t lda, const float *B, std::int64_t ldb,
-                             const float beta, float *C, std::int64_t ldc);
+                             const CBLAS_UPLO Uplo, int M,
+                             int N, const float alpha, const float *A,
+                             int lda, const float *B, int ldb,
+                             const float beta, float *C, int ldc);
 extern void (*p_cblas_dsymm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
-                             const CBLAS_UPLO Uplo, std::int64_t M,
-                             std::int64_t N, const double alpha,
-                             const double *A, std::int64_t lda, const double *B,
-                             std::int64_t ldb, const double beta, double *C,
-                             std::int64_t ldc);
+                             const CBLAS_UPLO Uplo, int M,
+                             int N, const double alpha,
+                             const double *A, int lda, const double *B,
+                             int ldb, const double beta, double *C,
+                             int ldc);
 extern void (*p_cblas_ssyrk)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                             std::int64_t K, const float alpha, const float *A,
-                             std::int64_t lda, const float beta, float *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE Trans, int N,
+                             int K, const float alpha, const float *A,
+                             int lda, const float beta, float *C,
+                             int ldc);
 extern void (*p_cblas_dsyrk)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                             std::int64_t K, const double alpha,
-                             const double *A, std::int64_t lda,
-                             const double beta, double *C, std::int64_t ldc);
+                             const CBLAS_TRANSPOSE Trans, int N,
+                             int K, const double alpha,
+                             const double *A, int lda,
+                             const double beta, double *C, int ldc);
 extern void (*p_cblas_ssyr2k)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                              const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                              std::int64_t K, const float alpha, const float *A,
-                              std::int64_t lda, const float *B,
-                              std::int64_t ldb, const float beta, float *C,
-                              std::int64_t ldc);
+                              const CBLAS_TRANSPOSE Trans, int N,
+                              int K, const float alpha, const float *A,
+                              int lda, const float *B,
+                              int ldb, const float beta, float *C,
+                              int ldc);
 extern void (*p_cblas_dsyr2k)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                              const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                              std::int64_t K, const double alpha,
-                              const double *A, std::int64_t lda,
-                              const double *B, std::int64_t ldb,
-                              const double beta, double *C, std::int64_t ldc);
+                              const CBLAS_TRANSPOSE Trans, int N,
+                              int K, const double alpha,
+                              const double *A, int lda,
+                              const double *B, int ldb,
+                              const double beta, double *C, int ldc);
 extern void (*p_cblas_strmm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const float alpha, const float *A,
-                             std::int64_t lda, float *B, std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const float alpha, const float *A,
+                             int lda, float *B, int ldb);
 extern void (*p_cblas_dtrmm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const double alpha,
-                             const double *A, std::int64_t lda, double *B,
-                             std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const double alpha,
+                             const double *A, int lda, double *B,
+                             int ldb);
 extern void (*p_cblas_strsm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const float alpha, const float *A,
-                             std::int64_t lda, float *B, std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const float alpha, const float *A,
+                             int lda, float *B, int ldb);
 extern void (*p_cblas_dtrsm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const double alpha,
-                             const double *A, std::int64_t lda, double *B,
-                             std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const double alpha,
+                             const double *A, int lda, double *B,
+                             int ldb);
 
 extern void (*p_cblas_cgemm)(const CBLAS_ORDER Order,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_TRANSPOSE TransB, std::int64_t M,
-                             std::int64_t N, std::int64_t K, const void *alpha,
-                             const void *A, std::int64_t lda, const void *B,
-                             std::int64_t ldb, const void *beta, void *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE TransB, int M,
+                             int N, int K, const void *alpha,
+                             const void *A, int lda, const void *B,
+                             int ldb, const void *beta, void *C,
+                             int ldc);
 extern void (*p_cblas_zgemm)(const CBLAS_ORDER Order,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_TRANSPOSE TransB, std::int64_t M,
-                             std::int64_t N, std::int64_t K, const void *alpha,
-                             const void *A, std::int64_t lda, const void *B,
-                             std::int64_t ldb, const void *beta, void *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE TransB, int M,
+                             int N, int K, const void *alpha,
+                             const void *A, int lda, const void *B,
+                             int ldb, const void *beta, void *C,
+                             int ldc);
 extern void (*p_cblas_csymm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
-                             const CBLAS_UPLO Uplo, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, const void *B, std::int64_t ldb,
-                             const void *beta, void *C, std::int64_t ldc);
+                             const CBLAS_UPLO Uplo, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, const void *B, int ldb,
+                             const void *beta, void *C, int ldc);
 extern void (*p_cblas_zsymm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
-                             const CBLAS_UPLO Uplo, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, const void *B, std::int64_t ldb,
-                             const void *beta, void *C, std::int64_t ldc);
+                             const CBLAS_UPLO Uplo, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, const void *B, int ldb,
+                             const void *beta, void *C, int ldc);
 extern void (*p_cblas_csyrk)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                             std::int64_t K, const void *alpha, const void *A,
-                             std::int64_t lda, const void *beta, void *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE Trans, int N,
+                             int K, const void *alpha, const void *A,
+                             int lda, const void *beta, void *C,
+                             int ldc);
 extern void (*p_cblas_zsyrk)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                             std::int64_t K, const void *alpha, const void *A,
-                             std::int64_t lda, const void *beta, void *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE Trans, int N,
+                             int K, const void *alpha, const void *A,
+                             int lda, const void *beta, void *C,
+                             int ldc);
 extern void (*p_cblas_csyr2k)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                              const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                              std::int64_t K, const void *alpha, const void *A,
-                              std::int64_t lda, const void *B, std::int64_t ldb,
-                              const void *beta, void *C, std::int64_t ldc);
+                              const CBLAS_TRANSPOSE Trans, int N,
+                              int K, const void *alpha, const void *A,
+                              int lda, const void *B, int ldb,
+                              const void *beta, void *C, int ldc);
 extern void (*p_cblas_zsyr2k)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                              const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                              std::int64_t K, const void *alpha, const void *A,
-                              std::int64_t lda, const void *B, std::int64_t ldb,
-                              const void *beta, void *C, std::int64_t ldc);
+                              const CBLAS_TRANSPOSE Trans, int N,
+                              int K, const void *alpha, const void *A,
+                              int lda, const void *B, int ldb,
+                              const void *beta, void *C, int ldc);
 extern void (*p_cblas_ctrmm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, void *B, std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, void *B, int ldb);
 extern void (*p_cblas_ztrmm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, void *B, std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, void *B, int ldb);
 extern void (*p_cblas_ctrsm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, void *B, std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, void *B, int ldb);
 extern void (*p_cblas_ztrsm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
                              const CBLAS_UPLO Uplo,
                              const CBLAS_TRANSPOSE TransA,
-                             const CBLAS_DIAG Diag, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, void *B, std::int64_t ldb);
+                             const CBLAS_DIAG Diag, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, void *B, int ldb);
 extern void (*p_cblas_chemm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
-                             const CBLAS_UPLO Uplo, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, const void *B, std::int64_t ldb,
-                             const void *beta, void *C, std::int64_t ldc);
+                             const CBLAS_UPLO Uplo, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, const void *B, int ldb,
+                             const void *beta, void *C, int ldc);
 extern void (*p_cblas_zhemm)(const CBLAS_ORDER Order, const CBLAS_SIDE Side,
-                             const CBLAS_UPLO Uplo, std::int64_t M,
-                             std::int64_t N, const void *alpha, const void *A,
-                             std::int64_t lda, const void *B, std::int64_t ldb,
-                             const void *beta, void *C, std::int64_t ldc);
+                             const CBLAS_UPLO Uplo, int M,
+                             int N, const void *alpha, const void *A,
+                             int lda, const void *B, int ldb,
+                             const void *beta, void *C, int ldc);
 extern void (*p_cblas_cherk)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                             std::int64_t K, const float alpha, const void *A,
-                             std::int64_t lda, const float beta, void *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE Trans, int N,
+                             int K, const float alpha, const void *A,
+                             int lda, const float beta, void *C,
+                             int ldc);
 extern void (*p_cblas_zherk)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                             const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                             std::int64_t K, const double alpha, const void *A,
-                             std::int64_t lda, const double beta, void *C,
-                             std::int64_t ldc);
+                             const CBLAS_TRANSPOSE Trans, int N,
+                             int K, const double alpha, const void *A,
+                             int lda, const double beta, void *C,
+                             int ldc);
 extern void (*p_cblas_cher2k)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                              const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                              std::int64_t K, const void *alpha, const void *A,
-                              std::int64_t lda, const void *B, std::int64_t ldb,
-                              const float beta, void *C, std::int64_t ldc);
+                              const CBLAS_TRANSPOSE Trans, int N,
+                              int K, const void *alpha, const void *A,
+                              int lda, const void *B, int ldb,
+                              const float beta, void *C, int ldc);
 extern void (*p_cblas_zher2k)(const CBLAS_ORDER Order, const CBLAS_UPLO Uplo,
-                              const CBLAS_TRANSPOSE Trans, std::int64_t N,
-                              std::int64_t K, const void *alpha, const void *A,
-                              std::int64_t lda, const void *B, std::int64_t ldb,
-                              const double beta, void *C, std::int64_t ldc);
+                              const CBLAS_TRANSPOSE Trans, int N,
+                              int K, const void *alpha, const void *A,
+                              int lda, const void *B, int ldb,
+                              const double beta, void *C, int ldc);
 
 //=============Rocblas=========
 
@@ -1380,34 +1380,34 @@ extern rocblas_status (*p_rocblas_zswap)(rocblas_handle, rocblas_int,
 
 extern rocblas_status (*p_rocblas_sgemv)(rocblas_handle handle,
                                          rocblas_operation trans,
-                                         std::int64_t m, std::int64_t n,
+                                         rocblas_int m, rocblas_int n,
                                          const float *alpha, const float *A,
-                                         std::int64_t lda, const float *x,
-                                         std::int64_t incx, const float *beta,
-                                         float *y, std::int64_t incy);
+                                         rocblas_int lda, const float *x,
+                                         rocblas_int incx, const float *beta,
+                                         float *y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_dgemv)(rocblas_handle handle,
                                          rocblas_operation trans,
-                                         std::int64_t m, std::int64_t n,
+                                         rocblas_int m, rocblas_int n,
                                          const double *alpha, const double *A,
-                                         std::int64_t lda, const double *x,
-                                         std::int64_t incx, const double *beta,
-                                         double *y, std::int64_t incy);
+                                         rocblas_int lda, const double *x,
+                                         rocblas_int incx, const double *beta,
+                                         double *y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_cgemv)(
-    rocblas_handle handle, rocblas_operation trans, std::int64_t m,
-    std::int64_t n, const std::complex<float> *alpha,
-    const std::complex<float> *A, std::int64_t lda,
-    const std::complex<float> *X, std::int64_t incx,
-    const std::complex<float> *beta, std::complex<float> *Y, std::int64_t incy);
+    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
+    rocblas_int n, const std::complex<float> *alpha,
+    const std::complex<float> *A, rocblas_int lda,
+    const std::complex<float> *X, rocblas_int incx,
+    const std::complex<float> *beta, std::complex<float> *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_zgemv)(
-    rocblas_handle handle, rocblas_operation trans, std::int64_t m,
-    std::int64_t n, const std::complex<double> *alpha,
-    const std::complex<double> *A, std::int64_t lda,
-    const std::complex<double> *X, std::int64_t incx,
+    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
+    rocblas_int n, const std::complex<double> *alpha,
+    const std::complex<double> *A, rocblas_int lda,
+    const std::complex<double> *X, rocblas_int incx,
     const std::complex<double> *beta, std::complex<double> *Y,
-    std::int64_t incy);
+    rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_ssymv)(rocblas_handle handle,
                                          rocblas_fill uplo, int n,
@@ -1423,366 +1423,366 @@ extern rocblas_status (*p_rocblas_dsymv)(rocblas_handle handle,
                                          int incy);
 
 extern rocblas_status (*p_rocblas_chemv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<float> *alpha, const std::complex<float> *A,
-    std::int64_t lda, const std::complex<float> *X, std::int64_t incx,
-    const std::complex<float> *beta, std::complex<float> *Y, std::int64_t incy);
+    rocblas_int lda, const std::complex<float> *X, rocblas_int incx,
+    const std::complex<float> *beta, std::complex<float> *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_zhemv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<double> *alpha, const std::complex<double> *A,
-    std::int64_t lda, const std::complex<double> *X, std::int64_t incx,
+    rocblas_int lda, const std::complex<double> *X, rocblas_int incx,
     const std::complex<double> *beta, std::complex<double> *Y,
-    std::int64_t incy);
+    rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_strmv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, int64_t n,
-                                         const float *A, int64_t lda, float *x,
-                                         int64_t incx);
+                                         rocblas_diagonal diag, rocblas_int n,
+                                         const float *A, rocblas_int lda, float *x,
+                                         rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_dtrmv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, int64_t n,
-                                         const double *A, int64_t lda,
-                                         double *x, int64_t incx);
+                                         rocblas_diagonal diag, rocblas_int n,
+                                         const double *A, rocblas_int lda,
+                                         double *x, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ctrmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<float> *A,
-    std::int64_t lda, std::complex<float> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<float> *A,
+    rocblas_int lda, std::complex<float> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ztrmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<double> *A,
-    std::int64_t lda, std::complex<double> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<double> *A,
+    rocblas_int lda, std::complex<double> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_strsv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, int64_t n,
-                                         const float *A, int64_t lda, float *x,
-                                         int64_t incx);
+                                         rocblas_diagonal diag, rocblas_int n,
+                                         const float *A, rocblas_int lda, float *x,
+                                         rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_dtrsv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, int64_t n,
-                                         const double *A, int64_t lda,
-                                         double *x, int64_t incx);
+                                         rocblas_diagonal diag, rocblas_int n,
+                                         const double *A, rocblas_int lda,
+                                         double *x, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ctrsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<float> *A,
-    std::int64_t lda, std::complex<float> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<float> *A,
+    rocblas_int lda, std::complex<float> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ztrsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<double> *A,
-    std::int64_t lda, std::complex<double> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<double> *A,
+    rocblas_int lda, std::complex<double> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_chpmv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<float> *alpha, const std::complex<float> *Ap,
-    const std::complex<float> *X, std::int64_t incx,
-    const std::complex<float> *beta, std::complex<float> *Y, std::int64_t incy);
+    const std::complex<float> *X, rocblas_int incx,
+    const std::complex<float> *beta, std::complex<float> *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_zhpmv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<double> *alpha, const std::complex<double> *Ap,
-    const std::complex<double> *X, std::int64_t incx,
+    const std::complex<double> *X, rocblas_int incx,
     const std::complex<double> *beta, std::complex<double> *Y,
-    std::int64_t incy);
+    rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_ssbmv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n, std::int64_t k,
-    const float *alpha, const float *A, std::int64_t lda, const float *X,
-    std::int64_t incx, const float *beta, float *Y, std::int64_t incy);
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n, rocblas_int k,
+    const float *alpha, const float *A, rocblas_int lda, const float *X,
+    rocblas_int incx, const float *beta, float *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_dsbmv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n, std::int64_t k,
-    const double *alpha, const double *A, std::int64_t lda, const double *X,
-    std::int64_t incx, const double *beta, double *Y, std::int64_t incy);
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n, rocblas_int k,
+    const double *alpha, const double *A, rocblas_int lda, const double *X,
+    rocblas_int incx, const double *beta, double *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_stbmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k, const float *A,
-    std::int64_t lda, float *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k, const float *A,
+    rocblas_int lda, float *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_dtbmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k, const double *A,
-    std::int64_t lda, double *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k, const double *A,
+    rocblas_int lda, double *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ctbmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k,
-    const std::complex<float> *A, std::int64_t lda, std::complex<float> *X,
-    std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k,
+    const std::complex<float> *A, rocblas_int lda, std::complex<float> *X,
+    rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ztbmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k,
-    const std::complex<double> *A, std::int64_t lda, std::complex<double> *X,
-    std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k,
+    const std::complex<double> *A, rocblas_int lda, std::complex<double> *X,
+    rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_stbsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k, const float *A,
-    std::int64_t lda, float *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k, const float *A,
+    rocblas_int lda, float *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_dtbsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k, const double *A,
-    std::int64_t lda, double *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k, const double *A,
+    rocblas_int lda, double *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ctbsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k,
-    const std::complex<float> *A, std::int64_t lda, std::complex<float> *X,
-    std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k,
+    const std::complex<float> *A, rocblas_int lda, std::complex<float> *X,
+    rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ztbsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, std::int64_t k,
-    const std::complex<double> *A, std::int64_t lda, std::complex<double> *X,
-    std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, rocblas_int k,
+    const std::complex<double> *A, rocblas_int lda, std::complex<double> *X,
+    rocblas_int incx);
 
-extern rocblas_status (*p_rocblas_sger)(rocblas_handle handle, std::int64_t m,
-                                        std::int64_t n, const float *alpha,
-                                        const float *X, std::int64_t incx,
-                                        const float *Y, std::int64_t incy,
-                                        float *A, std::int64_t lda);
+extern rocblas_status (*p_rocblas_sger)(rocblas_handle handle, rocblas_int m,
+                                        rocblas_int n, const float *alpha,
+                                        const float *X, rocblas_int incx,
+                                        const float *Y, rocblas_int incy,
+                                        float *A, rocblas_int lda);
 
-extern rocblas_status (*p_rocblas_dger)(rocblas_handle handle, std::int64_t m,
-                                        std::int64_t n, const double *alpha,
-                                        const double *X, std::int64_t incx,
-                                        const double *Y, std::int64_t incy,
-                                        double *A, std::int64_t lda);
+extern rocblas_status (*p_rocblas_dger)(rocblas_handle handle, rocblas_int m,
+                                        rocblas_int n, const double *alpha,
+                                        const double *X, rocblas_int incx,
+                                        const double *Y, rocblas_int incy,
+                                        double *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_cgerc)(
-    rocblas_handle handle, std::int64_t m, std::int64_t n,
+    rocblas_handle handle, rocblas_int m, rocblas_int n,
     const std::complex<float> *alpha, const std::complex<float> *X,
-    std::int64_t incx, const std::complex<float> *Y, std::int64_t incy,
-    std::complex<float> *A, std::int64_t lda);
+    rocblas_int incx, const std::complex<float> *Y, rocblas_int incy,
+    std::complex<float> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_zgerc)(
-    rocblas_handle handle, std::int64_t m, std::int64_t n,
+    rocblas_handle handle, rocblas_int m, rocblas_int n,
     const std::complex<double> *alpha, const std::complex<double> *X,
-    std::int64_t incx, const std::complex<double> *Y, std::int64_t incy,
-    std::complex<double> *A, std::int64_t lda);
+    rocblas_int incx, const std::complex<double> *Y, rocblas_int incy,
+    std::complex<double> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_cgeru)(
-    rocblas_handle handle, std::int64_t m, std::int64_t n,
+    rocblas_handle handle, rocblas_int m, rocblas_int n,
     const std::complex<float> *alpha, const std::complex<float> *X,
-    std::int64_t incx, const std::complex<float> *Y, std::int64_t incy,
-    std::complex<float> *A, std::int64_t lda);
+    rocblas_int incx, const std::complex<float> *Y, rocblas_int incy,
+    std::complex<float> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_zgeru)(
-    rocblas_handle handle, std::int64_t m, std::int64_t n,
+    rocblas_handle handle, rocblas_int m, rocblas_int n,
     const std::complex<double> *alpha, const std::complex<double> *X,
-    std::int64_t incx, const std::complex<double> *Y, std::int64_t incy,
-    std::complex<double> *A, std::int64_t lda);
+    rocblas_int incx, const std::complex<double> *Y, rocblas_int incy,
+    std::complex<double> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_ssyr)(rocblas_handle handle,
-                                        rocblas_fill uplo, std::int64_t n,
+                                        rocblas_fill uplo, rocblas_int n,
                                         const float *alpha, const float *X,
-                                        std::int64_t incx, float *A,
-                                        std::int64_t lda);
+                                        rocblas_int incx, float *A,
+                                        rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_dsyr)(rocblas_handle handle,
-                                        rocblas_fill uplo, std::int64_t n,
+                                        rocblas_fill uplo, rocblas_int n,
                                         const double *alpha, const double *X,
-                                        std::int64_t incx, double *A,
-                                        std::int64_t lda);
+                                        rocblas_int incx, double *A,
+                                        rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_ssyr2)(rocblas_handle handle,
-                                         rocblas_fill uplo, std::int64_t n,
+                                         rocblas_fill uplo, rocblas_int n,
                                          const float *alpha, const float *X,
-                                         std::int64_t incx, const float *Y,
-                                         std::int64_t incy, float *A,
-                                         std::int64_t lda);
+                                         rocblas_int incx, const float *Y,
+                                         rocblas_int incy, float *A,
+                                         rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_dsyr2)(rocblas_handle handle,
-                                         rocblas_fill uplo, std::int64_t n,
+                                         rocblas_fill uplo, rocblas_int n,
                                          const double *alpha, const double *X,
-                                         std::int64_t incx, const double *Y,
-                                         std::int64_t incy, double *A,
-                                         std::int64_t lda);
+                                         rocblas_int incx, const double *Y,
+                                         rocblas_int incy, double *A,
+                                         rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_cher)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
-    const float *alpha, const std::complex<float> *X, std::int64_t incx,
-    std::complex<float> *A, std::int64_t lda);
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
+    const float *alpha, const std::complex<float> *X, rocblas_int incx,
+    std::complex<float> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_zher)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
-    const double *alpha, const std::complex<double> *X, std::int64_t incx,
-    std::complex<double> *A, std::int64_t lda);
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
+    const double *alpha, const std::complex<double> *X, rocblas_int incx,
+    std::complex<double> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_cher2)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<float> *alpha, const std::complex<float> *X,
-    std::int64_t incx, const std::complex<float> *Y, std::int64_t incy,
-    std::complex<float> *A, std::int64_t lda);
+    rocblas_int incx, const std::complex<float> *Y, rocblas_int incy,
+    std::complex<float> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_zher2)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<double> *alpha, const std::complex<double> *X,
-    std::int64_t incx, const std::complex<double> *Y, std::int64_t incy,
-    std::complex<double> *A, std::int64_t lda);
+    rocblas_int incx, const std::complex<double> *Y, rocblas_int incy,
+    std::complex<double> *A, rocblas_int lda);
 
 extern rocblas_status (*p_rocblas_chpr)(rocblas_handle handle,
-                                        rocblas_fill uplo, std::int64_t n,
+                                        rocblas_fill uplo, rocblas_int n,
                                         const float *alpha,
                                         const std::complex<float> *X,
-                                        std::int64_t incx,
+                                        rocblas_int incx,
                                         std::complex<float> *AP);
 
 extern rocblas_status (*p_rocblas_zhpr)(rocblas_handle handle,
-                                        rocblas_fill uplo, std::int64_t n,
+                                        rocblas_fill uplo, rocblas_int n,
                                         const double *alpha,
                                         const std::complex<double> *X,
-                                        std::int64_t incx,
+                                        rocblas_int incx,
                                         std::complex<double> *AP);
 
 extern rocblas_status (*p_rocblas_chpr2)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<float> *alpha, const std::complex<float> *X,
-    std::int64_t incx, const std::complex<float> *Y, std::int64_t incy,
+    rocblas_int incx, const std::complex<float> *Y, rocblas_int incy,
     std::complex<float> *AP);
 
 extern rocblas_status (*p_rocblas_zhpr2)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n,
     const std::complex<double> *alpha, const std::complex<double> *X,
-    std::int64_t incx, const std::complex<double> *Y, std::int64_t incy,
+    rocblas_int incx, const std::complex<double> *Y, rocblas_int incy,
     std::complex<double> *AP);
 
 extern rocblas_status (*p_rocblas_sgbmv)(
-    rocblas_handle handle, rocblas_operation trans, std::int64_t m,
-    std::int64_t n, std::int64_t KL, std::int64_t KU, const float *alpha,
-    const float *A, std::int64_t lda, const float *X, std::int64_t incx,
-    const float *beta, float *Y, std::int64_t incy);
+    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
+    rocblas_int n, rocblas_int KL, rocblas_int KU, const float *alpha,
+    const float *A, rocblas_int lda, const float *X, rocblas_int incx,
+    const float *beta, float *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_dgbmv)(
-    rocblas_handle handle, rocblas_operation trans, std::int64_t m,
-    std::int64_t n, std::int64_t KL, std::int64_t KU, const double *alpha,
-    const double *A, std::int64_t lda, const double *X, std::int64_t incx,
-    const double *beta, double *Y, std::int64_t incy);
+    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
+    rocblas_int n, rocblas_int KL, rocblas_int KU, const double *alpha,
+    const double *A, rocblas_int lda, const double *X, rocblas_int incx,
+    const double *beta, double *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_cgbmv)(
-    rocblas_handle handle, rocblas_operation trans, std::int64_t m,
-    std::int64_t n, std::int64_t KL, std::int64_t KU,
+    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
+    rocblas_int n, rocblas_int KL, rocblas_int KU,
     const std::complex<float> *alpha, const std::complex<float> *A,
-    std::int64_t lda, const std::complex<float> *X, std::int64_t incx,
-    const std::complex<float> *beta, std::complex<float> *Y, std::int64_t incy);
+    rocblas_int lda, const std::complex<float> *X, rocblas_int incx,
+    const std::complex<float> *beta, std::complex<float> *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_zgbmv)(
-    rocblas_handle handle, rocblas_operation trans, std::int64_t m,
-    std::int64_t n, std::int64_t KL, std::int64_t KU,
+    rocblas_handle handle, rocblas_operation trans, rocblas_int m,
+    rocblas_int n, rocblas_int KL, rocblas_int KU,
     const std::complex<double> *alpha, const std::complex<double> *A,
-    std::int64_t lda, const std::complex<double> *X, std::int64_t incx,
+    rocblas_int lda, const std::complex<double> *X, rocblas_int incx,
     const std::complex<double> *beta, std::complex<double> *Y,
-    std::int64_t incy);
+    rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_chbmv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n, std::int64_t k,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n, rocblas_int k,
     const std::complex<float> *alpha, const std::complex<float> *A,
-    std::int64_t lda, const std::complex<float> *X, std::int64_t incx,
-    const std::complex<float> *beta, std::complex<float> *Y, std::int64_t incy);
+    rocblas_int lda, const std::complex<float> *X, rocblas_int incx,
+    const std::complex<float> *beta, std::complex<float> *Y, rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_zhbmv)(
-    rocblas_handle handle, rocblas_fill uplo, std::int64_t n, int64_t k,
+    rocblas_handle handle, rocblas_fill uplo, rocblas_int n, rocblas_int k,
     const std::complex<double> *alpha, const std::complex<double> *A,
-    std::int64_t lda, const std::complex<double> *X, std::int64_t incx,
+    rocblas_int lda, const std::complex<double> *X, rocblas_int incx,
     const std::complex<double> *beta, std::complex<double> *Y,
-    std::int64_t incy);
+    rocblas_int incy);
 
 extern rocblas_status (*p_rocblas_sspmv)(rocblas_handle handle,
-                                         rocblas_fill uplo, std::int64_t n,
+                                         rocblas_fill uplo, rocblas_int n,
                                          const float *alpha, const float *Ap,
-                                         const float *x, std::int64_t incX,
+                                         const float *x, rocblas_int incX,
                                          const float *beta, float *y,
-                                         std::int64_t incY);
+                                         rocblas_int incY);
 
 extern rocblas_status (*p_rocblas_dspmv)(rocblas_handle handle,
-                                         rocblas_fill uplo, std::int64_t n,
+                                         rocblas_fill uplo, rocblas_int n,
                                          const double *alpha, const double *Ap,
-                                         const double *x, std::int64_t incX,
+                                         const double *x, rocblas_int incX,
                                          const double *beta, double *y,
-                                         std::int64_t incY);
+                                         rocblas_int incY);
 
 extern rocblas_status (*p_rocblas_stpmv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, std::int64_t n,
+                                         rocblas_diagonal diag, rocblas_int n,
                                          const float *Ap, float *X,
-                                         std::int64_t incx);
+                                         rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_dtpmv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, std::int64_t n,
+                                         rocblas_diagonal diag, rocblas_int n,
                                          const double *Ap, double *X,
-                                         std::int64_t incx);
+                                         rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ctpmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<float> *Ap,
-    std::complex<float> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<float> *Ap,
+    std::complex<float> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ztpmv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<double> *Ap,
-    std::complex<double> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<double> *Ap,
+    std::complex<double> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_stpsv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, std::int64_t n,
+                                         rocblas_diagonal diag, rocblas_int n,
                                          const float *Ap, float *X,
-                                         std::int64_t incx);
+                                         rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_dtpsv)(rocblas_handle handle,
                                          rocblas_fill uplo,
                                          rocblas_operation trans,
-                                         rocblas_diagonal diag, std::int64_t n,
+                                         rocblas_diagonal diag, rocblas_int n,
                                          const double *Ap, double *X,
-                                         std::int64_t incx);
+                                         rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ctpsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<float> *Ap,
-    std::complex<float> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<float> *Ap,
+    std::complex<float> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_ztpsv)(
     rocblas_handle handle, rocblas_fill uplo, rocblas_operation trans,
-    rocblas_diagonal diag, std::int64_t n, const std::complex<double> *Ap,
-    std::complex<double> *X, std::int64_t incx);
+    rocblas_diagonal diag, rocblas_int n, const std::complex<double> *Ap,
+    std::complex<double> *X, rocblas_int incx);
 
 extern rocblas_status (*p_rocblas_sspr)(rocblas_handle handle,
-                                        rocblas_fill uplo, std::int64_t n,
+                                        rocblas_fill uplo, rocblas_int n,
                                         const float *alpha, const float *X,
-                                        std::int64_t incx, float *Ap);
+                                        rocblas_int incx, float *Ap);
 
 extern rocblas_status (*p_rocblas_dspr)(rocblas_handle handle,
-                                        rocblas_fill uplo, std::int64_t n,
+                                        rocblas_fill uplo, rocblas_int n,
                                         const double *alpha, const double *X,
-                                        std::int64_t incx, double *Ap);
+                                        rocblas_int incx, double *Ap);
 
 extern rocblas_status (*p_rocblas_sspr2)(rocblas_handle handle,
-                                         rocblas_fill uplo, std::int64_t n,
+                                         rocblas_fill uplo, rocblas_int n,
                                          const float *alpha, const float *X,
-                                         std::int64_t incx, const float *Y,
-                                         std::int64_t incy, float *Ap);
+                                         rocblas_int incx, const float *Y,
+                                         rocblas_int incy, float *Ap);
 
 extern rocblas_status (*p_rocblas_dspr2)(rocblas_handle handle,
-                                         rocblas_fill uplo, std::int64_t n,
+                                         rocblas_fill uplo, rocblas_int n,
                                          const double *alpha, const double *X,
-                                         std::int64_t incx, const double *Y,
-                                         std::int64_t incy, double *Ap);
+                                         rocblas_int incx, const double *Y,
+                                         rocblas_int incy, double *Ap);
 
 extern rocblas_status (*p_rocblas_sgemm)(
     rocblas_handle, rocblas_operation, rocblas_operation, rocblas_int,

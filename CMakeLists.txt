@@ -72,12 +72,7 @@ set_target_properties(clap PROPERTIES
 target_include_directories(clap
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/BLAS>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/LAPACK>
-
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/BLAS>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/LAPACK>
 
     PRIVATE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/blas/rocblas>
@@ -251,6 +246,29 @@ install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 install(EXPORT clapTargets
     NAMESPACE clap::
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/clap
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/cmake/clap
 )
 
+
+# -----------------------------------------------------------------------------
+# CMake package configuration for find_package(clap CONFIG REQUIRED).
+# -----------------------------------------------------------------------------
+include(CMakePackageConfigHelpers)
+
+configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/clapConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/clapConfig.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/clap"
+)
+
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/clapConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+)
+
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/clapConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/clapConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/cmake/clap"
+)

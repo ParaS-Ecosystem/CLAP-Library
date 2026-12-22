@@ -548,8 +548,8 @@ public:
 
   virtual void gemm_strided_batched_device(
       Layout layout, Transpose transA, Transpose transB, int m, int n, int k,
-      float alpha, const void *dA, int lda, long long strideA, const void *dB,
-      int ldb, long long strideB, float beta, void *dC, int ldc,
+      float alpha, const float *dA, int lda, long long strideA, const float *dB,
+      int ldb, long long strideB, float beta, float *dC, int ldc,
       long long strideC, int batch_count, void *stream = nullptr) {
     throw std::runtime_error(
         "strided-batched device GEMM unsupported by this backend");

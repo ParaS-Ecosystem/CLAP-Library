@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 cmake_minimum_required(VERSION 3.15)
-project(CLAP VERSION 1.0.0 LANGUAGES C CXX)
+project(CLAP VERSION 2026.12 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
 

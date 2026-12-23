@@ -24,6 +24,7 @@ class RocBlasBackend : public IBlasBackend {
 
 private:
   rocblas_handle handle;
+  rocblas_handle device_handle;
 
 public:
   RocBlasBackend();

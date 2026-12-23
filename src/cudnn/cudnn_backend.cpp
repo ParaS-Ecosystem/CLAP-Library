@@ -505,6 +505,7 @@ struct LayerNormJit {
   abi::CUmodule module = nullptr;
   abi::CUfunction forward = nullptr;
   abi::CUfunction backward = nullptr;
+  abi::CUfunction backward_params = nullptr;
   bool ready = false;
 
   ~LayerNormJit() {
@@ -524,6 +525,25 @@ LayerNormJit &layerNormJit() {
                              dnn_dyn::lastError());
 
   static const char *source = R"CUDA(
+__device__ float clap_block_sum(float v, float* sh)
+{
+    for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
+    const int lane = (int)(threadIdx.x & 31u);
+    const int warp = (int)(threadIdx.x >> 5);
+    if (lane == 0) sh[warp] = v;
+    __syncthreads();
+    if (warp == 0) {
+        const int warps = (int)((blockDim.x + 31u) >> 5);
+        v = lane < warps ? sh[lane] : 0.0f;
+        for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
+        if (lane == 0) sh[32] = v;
+    }
+    __syncthreads();
+    v = sh[32];
+    __syncthreads();
+    return v;
+}
+
 extern "C" __global__
 void clap_layernorm_forward(const float* x,
                             const float* scale,
@@ -535,29 +555,33 @@ void clap_layernorm_forward(const float* x,
                             int inner,
                             float eps)
 {
+    __shared__ float sh[33];
     const int row = (int)blockIdx.x;
-    if (row >= outer || threadIdx.x != 0) return;
+    if (row >= outer) return;
 
     const float* xr = x + (long long)row * inner;
     float* yr = y + (long long)row * inner;
+    const int step = (int)blockDim.x;
 
-    float mean = 0.0f;
-    for (int j = 0; j < inner; ++j) mean += xr[j];
-    mean /= (float)inner;
+    float s = 0.0f;
+    for (int j = (int)threadIdx.x; j < inner; j += step) s += xr[j];
+    const float mean = clap_block_sum(s, sh) / (float)inner;
 
-    float var = 0.0f;
-    for (int j = 0; j < inner; ++j) {
-        float v = xr[j] - mean;
-        var += v * v;
+    float q = 0.0f;
+    for (int j = (int)threadIdx.x; j < inner; j += step) {
+        const float v = xr[j] - mean;
+        q += v * v;
     }
-    var /= (float)inner;
+    const float var = clap_block_sum(q, sh) / (float)inner;
 
-    float rstd = rsqrtf(var + eps);
-    if (means) means[row] = mean;
-    if (rstds) rstds[row] = rstd;
+    const float rstd = rsqrtf(var + eps);
+    if (threadIdx.x == 0) {
+        if (means) means[row] = mean;
+        if (rstds) rstds[row] = rstd;
+    }
 
-    for (int j = 0; j < inner; ++j) {
-        float xhat = (xr[j] - mean) * rstd;
+    for (int j = (int)threadIdx.x; j < inner; j += step) {
+        const float xhat = (xr[j] - mean) * rstd;
         yr[j] = xhat * scale[j] + bias[j];
     }
 }
@@ -569,39 +593,83 @@ void clap_layernorm_backward(const float* x,
                              const float* means,
                              const float* rstds,
                              float* dx,
-                             float* dscale,
-                             float* dbias,
                              int outer,
                              int inner)
 {
+    __shared__ float sh[33];
     const int row = (int)blockIdx.x;
-    if (row >= outer || threadIdx.x != 0) return;
+    if (row >= outer) return;
 
     const float* xr = x + (long long)row * inner;
     const float* dyr = dy + (long long)row * inner;
     float* dxr = dx + (long long)row * inner;
+    const int step = (int)blockDim.x;
 
     const float mean = means[row];
     const float rstd = rstds[row];
 
-    float sum_dyg = 0.0f;
-    float sum_dyg_xhat = 0.0f;
-
-    for (int j = 0; j < inner; ++j) {
-        float xhat = (xr[j] - mean) * rstd;
-        float dyg = dyr[j] * scale[j];
-        sum_dyg += dyg;
-        sum_dyg_xhat += dyg * xhat;
-        atomicAdd(dscale + j, dyr[j] * xhat);
-        atomicAdd(dbias + j, dyr[j]);
+    float g = 0.0f;
+    float gx = 0.0f;
+    for (int j = (int)threadIdx.x; j < inner; j += step) {
+        const float xhat = (xr[j] - mean) * rstd;
+        const float dyg = dyr[j] * scale[j];
+        g += dyg;
+        gx += dyg * xhat;
     }
+    const float sum_dyg = clap_block_sum(g, sh);
+    const float sum_dyg_xhat = clap_block_sum(gx, sh);
 
-    float inv_n = 1.0f / (float)inner;
-    for (int j = 0; j < inner; ++j) {
-        float xhat = (xr[j] - mean) * rstd;
-        float dyg = dyr[j] * scale[j];
+    const float inv_n = 1.0f / (float)inner;
+    for (int j = (int)threadIdx.x; j < inner; j += step) {
+        const float xhat = (xr[j] - mean) * rstd;
+        const float dyg = dyr[j] * scale[j];
         dxr[j] = rstd * inv_n *
                  ((float)inner * dyg - sum_dyg - xhat * sum_dyg_xhat);
+    }
+}
+
+extern "C" __global__
+void clap_layernorm_backward_params(const float* x,
+                                    const float* dy,
+                                    const float* means,
+                                    const float* rstds,
+                                    float* dscale,
+                                    float* dbias,
+                                    int outer,
+                                    int inner)
+{
+    __shared__ float sg[8][33];
+    __shared__ float sb[8][33];
+    const int col = (int)(blockIdx.x * blockDim.x + threadIdx.x);
+    const int step = (int)(blockDim.y * gridDim.y);
+
+    float g = 0.0f;
+    float b = 0.0f;
+    if (col < inner) {
+        for (int r = (int)(blockIdx.y * blockDim.y + threadIdx.y); r < outer;
+             r += step) {
+            const long long i = (long long)r * inner + col;
+            const float d = dy[i];
+            g += d * (x[i] - means[r]) * rstds[r];
+            b += d;
+        }
+    }
+    sg[threadIdx.y][threadIdx.x] = g;
+    sb[threadIdx.y][threadIdx.x] = b;
+    __syncthreads();
+
+    if (threadIdx.y == 0 && col < inner) {
+        for (int k = 1; k < (int)blockDim.y; ++k) {
+            g += sg[k][threadIdx.x];
+            b += sb[k][threadIdx.x];
+        }
+        if (gridDim.y == 1) {
+            dscale[col] = g;
+            dbias[col] = b;
+        } else {
+            atomicAdd(dscale + col, g);
+            atomicAdd(dbias + col, b);
+        }
     }
 }
 )CUDA";
@@ -653,6 +721,12 @@ void clap_layernorm_backward(const float* x,
       abi::CUDA_SUCCESS)
     throw std::runtime_error(
         "cuModuleGetFunction backward failed for LayerNorm");
+
+  if (dnn_dyn::p_cuModuleGetFunction(&jit.backward_params, jit.module,
+                                     "clap_layernorm_backward_params") !=
+      abi::CUDA_SUCCESS)
+    throw std::runtime_error(
+        "cuModuleGetFunction backward params failed for LayerNorm");
 
   jit.ready = true;
   return jit;
@@ -2908,6 +2982,13 @@ void requireFloat32(const TensorDesc &d, const char *where) {
                               "runtime-compiled kernel) supports Float32 only");
 }
 
+unsigned layerNormThreads(int inner) {
+  unsigned t = 32;
+  while (t < 512 && t < static_cast<unsigned>(inner))
+    t <<= 1;
+  return t;
+}
+
 } // namespace
 
 void CuDnnBackend::layerNormForward(const LayerNormDesc &ln,
@@ -2956,8 +3037,8 @@ void CuDnnBackend::layerNormForward(const LayerNormDesc &ln,
   dnn_contract::trace("CUDA", "layerNormForward", "runtime CUDA GPU kernel");
 
   if (dnn_dyn::p_cuLaunchKernel(jit.forward, static_cast<unsigned>(outer), 1, 1,
-                                1, 1, 1, 0, ctx.stream, args,
-                                nullptr) != abi::CUDA_SUCCESS)
+                                layerNormThreads(inner), 1, 1, 0, ctx.stream,
+                                args, nullptr) != abi::CUDA_SUCCESS)
     throw std::runtime_error("cuLaunchKernel failed for LayerNorm forward");
 }
 
@@ -3021,17 +3102,34 @@ void CuDnnBackend::layerNormBackward(
                   &mean_ptr,
                   &rstd_ptr,
                   &dx_ptr,
-                  &dscale_ptr,
-                  &dbias_ptr,
                   const_cast<int *>(&outer),
                   const_cast<int *>(&inner)};
+  void *param_args[] = {&x_ptr,
+                        &dy_ptr,
+                        &mean_ptr,
+                        &rstd_ptr,
+                        &dscale_ptr,
+                        &dbias_ptr,
+                        const_cast<int *>(&outer),
+                        const_cast<int *>(&inner)};
+
+  const unsigned col_blocks = static_cast<unsigned>((inner + 31) / 32);
+  const unsigned row_groups = static_cast<unsigned>((outer + 7) / 8);
+  const unsigned row_blocks =
+      std::max(1u, std::min({2048u / col_blocks, row_groups, 65535u}));
 
   dnn_contract::trace("CUDA", "layerNormBackward", "runtime CUDA GPU kernel");
 
   if (dnn_dyn::p_cuLaunchKernel(jit.backward, static_cast<unsigned>(outer), 1,
-                                1, 1, 1, 1, 0, ctx.stream, args,
-                                nullptr) != abi::CUDA_SUCCESS)
+                                1, layerNormThreads(inner), 1, 1, 0, ctx.stream,
+                                args, nullptr) != abi::CUDA_SUCCESS)
     throw std::runtime_error("cuLaunchKernel failed for LayerNorm backward");
+
+  if (dnn_dyn::p_cuLaunchKernel(jit.backward_params, col_blocks, row_blocks, 1,
+                                32, 8, 1, 0, ctx.stream, param_args,
+                                nullptr) != abi::CUDA_SUCCESS)
+    throw std::runtime_error(
+        "cuLaunchKernel failed for LayerNorm backward parameters");
 }
 
 namespace {

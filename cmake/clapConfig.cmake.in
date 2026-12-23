@@ -1,0 +1,10 @@
+@PACKAGE_INIT@
+
+# CLAP installation paths
+set(CLAP_INCLUDE_PATH "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@")
+set(CLAP_LIB_PATH "@PACKAGE_CMAKE_INSTALL_LIBDIR@")
+
+# Import CLAP targets
+include("${CMAKE_CURRENT_LIST_DIR}/clapTargets.cmake")
+
+check_required_components(clap)

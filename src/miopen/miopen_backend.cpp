@@ -1473,17 +1473,38 @@ namespace {
 
 struct SoftmaxView {
   dnn_contract::AxisView v;
+  DataType type;
   std::unique_ptr<Tensor> t;
-  SoftmaxView(const TensorDesc &d, int axis, const char *where) {
+  SoftmaxView(const TensorDesc &d, int axis, const char *where) : type(d.type) {
     if (!dnn_contract::makeAxisView(d, axis, v))
       throw DnnUnsupportedError(
           std::string("CLAP_DNN MIOpen ") + where +
           ": the dimensions around the softmax axis cannot be collapsed into "
           "an MIOpen [N, C, H, 1] view");
-    t.reset(new Tensor(d.type, {v.outer, v.axis, v.inner, 1},
-                       {v.outer_stride, v.axis_stride, v.inner_stride, 1}));
+  }
+
+  bool contiguousAxis() const {
+    return v.inner > 1 && v.axis_stride == 1 && v.inner_stride == v.axis &&
+           (v.outer == 1 || v.outer_stride == v.inner * v.axis);
+  }
+
+  void build(bool rows) {
+    if (rows)
+      t.reset(new Tensor(type, {v.outer * v.inner, v.axis, 1, 1},
+                         {v.axis, 1, 1, 1}));
+    else
+      t.reset(new Tensor(type, {v.outer, v.axis, v.inner, 1},
+                         {v.outer_stride, v.axis_stride, v.inner_stride, 1}));
   }
 };
+
+void buildSoftmaxViews(std::initializer_list<SoftmaxView *> views) {
+  bool rows = true;
+  for (auto *view : views)
+    rows = rows && view->contiguousAxis();
+  for (auto *view : views)
+    view->build(rows);
+}
 
 void requireSameView(const SoftmaxView &a, const SoftmaxView &b,
                      const char *where) {
@@ -1504,6 +1525,7 @@ void MiOpenBackend::softmaxForward(const SoftmaxDesc &softmax,
   SoftmaxView yv(yd, yd.normalizeAxis(softmax.axis, "softmaxForward"),
                  "softmaxForward");
   requireSameView(xv, yv, "softmaxForward");
+  buildSoftmaxViews({&xv, &yv});
   Handle h(native_->mutex, native_->handles, ctx);
   float a = 1, b = 0;
   dnn_contract::trace(
@@ -1530,6 +1552,7 @@ void MiOpenBackend::softmaxBackward(const SoftmaxDesc &softmax,
                   "softmaxBackward");
   requireSameView(yv, dyv, "softmaxBackward");
   requireSameView(yv, dxv, "softmaxBackward");
+  buildSoftmaxViews({&yv, &dyv, &dxv});
   Handle h(native_->mutex, native_->handles, ctx);
   float a = 1, b = 0;
   dnn_contract::trace(
@@ -1603,15 +1626,19 @@ void MiOpenBackend::batchNormBackward(const BatchNormDesc &bn,
 
 namespace {
 
-std::vector<std::int64_t> statDims(const TensorDesc &d) {
-  std::vector<std::int64_t> dims = d.dims;
-  dims.back() = 1;
-  return dims;
-}
-
 std::size_t rowCount(const TensorDesc &d) {
   return d.elements() / static_cast<std::size_t>(d.dims.back());
 }
+
+std::vector<std::int64_t> normDataDims(const TensorDesc &d) {
+  return {static_cast<std::int64_t>(rowCount(d)), 1, 1, d.dims.back()};
+}
+
+std::vector<std::int64_t> normStatDims(const TensorDesc &d) {
+  return {static_cast<std::int64_t>(rowCount(d)), 1, 1, 1};
+}
+
+constexpr std::int32_t kNormalizedDim = 3;
 
 void requirePackedNorm(const TensorDesc &d, const char *where) {
   if (!d.isPacked())
@@ -1657,8 +1684,11 @@ void MiOpenBackend::layerNormForward(const LayerNormDesc &ln,
   Handle h(native_->mutex, native_->handles, ctx);
   Scratch scratch(ctx);
   const std::vector<std::int64_t> wdims = {xd.dims.back()};
-  const std::vector<std::int64_t> mdims = statDims(xd);
-  Tensor Xd(xd), Yd(yd), Sd(sd.type, wdims, packedStrides(wdims)),
+  const std::vector<std::int64_t> ndims = normDataDims(xd);
+  const std::vector<std::int64_t> mdims = normStatDims(xd);
+  Tensor Xd(xd.type, ndims, packedStrides(ndims)),
+      Yd(yd.type, ndims, packedStrides(ndims)),
+      Sd(sd.type, wdims, packedStrides(wdims)),
       Md(xd.type, mdims, packedStrides(mdims));
 
   const std::size_t stat_bytes = rowCount(xd) * xd.elementSize();
@@ -1670,8 +1700,7 @@ void MiOpenBackend::layerNormForward(const LayerNormDesc &ln,
   dnn_contract::trace("ROCM", "layerNormForward", "miopenLayerNormForward");
   check(dnn_dyn::p_miopenLayerNormForward(
             h.v, MIOPEN_WEIGHT_BIAS, Xd.v, x, Sd.v, scale, Sd.v, bias,
-            (float)ln.epsilon, (std::int32_t)(xd.dims.size() - 1), Yd.v, y,
-            Md.v, mean, Md.v, rstd),
+            (float)ln.epsilon, kNormalizedDim, Yd.v, y, Md.v, mean, Md.v, rstd),
         "miopenLayerNormForward");
 }
 
@@ -1687,6 +1716,8 @@ void MiOpenBackend::layerNormBackward(const LayerNormDesc &,
   dnn_contract::requireSameShape(xd, dyd, "layerNormBackward");
   dnn_contract::requireSameShape(xd, dxd, "layerNormBackward");
   requirePackedNorm(xd, "layerNormBackward");
+  requirePackedNorm(dyd, "layerNormBackward");
+  requirePackedNorm(dxd, "layerNormBackward");
   requireFloat32Stats(xd, "layerNormBackward");
   if (!mean || !rstd)
     throw std::runtime_error("layerNormBackward requires saved_mean and "
@@ -1695,10 +1726,14 @@ void MiOpenBackend::layerNormBackward(const LayerNormDesc &,
   Handle h(native_->mutex, native_->handles, ctx);
   Scratch scratch(ctx);
   const std::vector<std::int64_t> wdims = {xd.dims.back()};
-  const std::vector<std::int64_t> mdims = statDims(xd);
-  Tensor Xd(xd), DYd(dyd), DXd(dxd), Sd(sd.type, wdims, packedStrides(wdims)),
+  const std::vector<std::int64_t> ndims = normDataDims(xd);
+  const std::vector<std::int64_t> mdims = normStatDims(xd);
+  Tensor Xd(xd.type, ndims, packedStrides(ndims)),
+      DYd(dyd.type, ndims, packedStrides(ndims)),
+      DXd(dxd.type, ndims, packedStrides(ndims)),
+      Sd(sd.type, wdims, packedStrides(wdims)),
       Md(xd.type, mdims, packedStrides(mdims));
-  const std::int32_t normalized_dim = (std::int32_t)(xd.dims.size() - 1);
+  const std::int32_t normalized_dim = kNormalizedDim;
 
   if (!dscale)
     dscale = scratch.get(sd.bytes());
@@ -1745,8 +1780,11 @@ void MiOpenBackend::rmsNormForward(const RmsNormDesc &norm,
   Handle h(native_->mutex, native_->handles, ctx);
   Scratch scratch(ctx);
   const std::vector<std::int64_t> wdims = {xd.dims.back()};
-  const std::vector<std::int64_t> rdims = statDims(xd);
-  Tensor Xd(xd), Yd(yd), Wd(wd.type, wdims, packedStrides(wdims)),
+  const std::vector<std::int64_t> ndims = normDataDims(xd);
+  const std::vector<std::int64_t> rdims = normStatDims(xd);
+  Tensor Xd(xd.type, ndims, packedStrides(ndims)),
+      Yd(yd.type, ndims, packedStrides(ndims)),
+      Wd(wd.type, wdims, packedStrides(wdims)),
       Rd(yd.type, rdims, packedStrides(rdims));
 
   if (!saved_rstd)
@@ -1773,6 +1811,8 @@ void MiOpenBackend::rmsNormBackward(
   dnn_contract::requireSameShape(xd, dyd, "rmsNormBackward");
   dnn_contract::requireSameShape(xd, dxd, "rmsNormBackward");
   requirePackedNorm(xd, "rmsNormBackward");
+  requirePackedNorm(dyd, "rmsNormBackward");
+  requirePackedNorm(dxd, "rmsNormBackward");
   requireFloat32Stats(dyd, "rmsNormBackward");
   if (!saved_rstd)
     throw std::runtime_error(
@@ -1781,8 +1821,12 @@ void MiOpenBackend::rmsNormBackward(
   Handle h(native_->mutex, native_->handles, ctx);
   Scratch scratch(ctx);
   const std::vector<std::int64_t> wdims = {xd.dims.back()};
-  const std::vector<std::int64_t> rdims = statDims(xd);
-  Tensor Xd(xd), DYd(dyd), DXd(dxd), Wd(wd.type, wdims, packedStrides(wdims)),
+  const std::vector<std::int64_t> ndims = normDataDims(xd);
+  const std::vector<std::int64_t> rdims = normStatDims(xd);
+  Tensor Xd(xd.type, ndims, packedStrides(ndims)),
+      DYd(dyd.type, ndims, packedStrides(ndims)),
+      DXd(dxd.type, ndims, packedStrides(ndims)),
+      Wd(wd.type, wdims, packedStrides(wdims)),
       Rd(dyd.type, rdims, packedStrides(rdims));
 
   if (!dweight)

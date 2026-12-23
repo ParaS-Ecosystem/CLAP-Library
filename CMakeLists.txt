@@ -214,6 +214,7 @@ if(BUILD_DNN_EXAMPLES)
         convolution/convolution_transpose_backward
         validation/dnn_transposed_conv_validation
         validation/dnn_dropout_validation
+        validation/dnn_norm_softmax_layout_validation
 
         activation/leaky_relu
         activation/softplus

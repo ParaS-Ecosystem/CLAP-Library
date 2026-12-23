@@ -89,10 +89,10 @@ Params params(Layout layout, Transpose transA, Transpose transB, int m, int n,
   return p;
 }
 
-void set_stream(rocblas_handle handle, void *stream) {
+void set_stream(rocblas_handle device_handle, void *stream) {
   using Fn = rocblas_status (*)(rocblas_handle, void *);
   auto fn = vendor_symbol<Fn>("rocblas_set_stream");
-  if (fn(handle, stream) != rocblas_status_success)
+  if (fn(device_handle, stream) != rocblas_status_success)
     throw std::runtime_error("Failed to set device GEMM stream");
 }
 
@@ -113,11 +113,11 @@ void RocBlasBackend::gemm_device(Layout layout, Transpose transA,
   if (m == 0 || n == 0)
     return;
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
-  clap::rocblas_gemm_select::gemm_fp32(handle, layout, transA, transB, m, n, k,
-                                       alpha, A, lda, B, ldb, beta, C, ldc,
-                                       stream);
+  clap::rocblas_gemm_select::gemm_fp32(device_handle, layout, transA, transB, m,
+                                       n, k, alpha, A, lda, B, ldb, beta, C,
+                                       ldc, stream);
 }
 
 void RocBlasBackend::gemm_device(Layout layout, Transpose transA,
@@ -128,13 +128,13 @@ void RocBlasBackend::gemm_device(Layout layout, Transpose transA,
   validate(layout, transA, transB, m, n, k, lda, ldb, ldc, A, B, C);
   if (m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, transA, transB, m, n, k, lda, ldb, ldc);
   auto op = clap::dyn::p_rocblas_dgemm;
   if (!op)
     throw std::runtime_error("rocBLAS dgemm unavailable");
   check((int)op(
-      handle, p.a, p.b, p.m, p.n, p.k, &alpha,
+      device_handle, p.a, p.b, p.m, p.n, p.k, &alpha,
       reinterpret_cast<const double *>(layout == Layout::RowMajor ? B : A),
       p.lda,
       reinterpret_cast<const double *>(layout == Layout::RowMajor ? A : B),
@@ -149,13 +149,13 @@ void RocBlasBackend::gemm_device(
   validate(layout, transA, transB, m, n, k, lda, ldb, ldc, A, B, C);
   if (m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, transA, transB, m, n, k, lda, ldb, ldc);
   auto op = clap::dyn::p_rocblas_cgemm;
   if (!op)
     throw std::runtime_error("rocBLAS cgemm unavailable");
   check((int)op(
-      handle, p.a, p.b, p.m, p.n, p.k, alpha,
+      device_handle, p.a, p.b, p.m, p.n, p.k, alpha,
       reinterpret_cast<const roc_complex *>(layout == Layout::RowMajor ? B : A),
       p.lda,
       reinterpret_cast<const roc_complex *>(layout == Layout::RowMajor ? A : B),
@@ -170,12 +170,12 @@ void RocBlasBackend::gemm_device(
   validate(layout, transA, transB, m, n, k, lda, ldb, ldc, A, B, C);
   if (m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, transA, transB, m, n, k, lda, ldb, ldc);
   auto op = clap::dyn::p_rocblas_zgemm;
   if (!op)
     throw std::runtime_error("rocBLAS zgemm unavailable");
-  check((int)op(handle, p.a, p.b, p.m, p.n, p.k, alpha,
+  check((int)op(device_handle, p.a, p.b, p.m, p.n, p.k, alpha,
                 reinterpret_cast<const roc_DoubleComplex *>(
                     layout == Layout::RowMajor ? B : A),
                 p.lda,
@@ -194,7 +194,7 @@ void RocBlasBackend::gemm_bf16_device(Layout layout, Transpose ta, Transpose tb,
   if (!m || !n)
     return;
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
   using Fn =
       rocblas_status (*)(rocblas_handle, rocblas_operation, rocblas_operation,
@@ -204,8 +204,8 @@ void RocBlasBackend::gemm_bf16_device(Layout layout, Transpose ta, Transpose tb,
   auto fn = vendor_symbol<Fn>("rocblas_gemm_ex");
   const void *a = (layout == Layout::RowMajor ? B : A);
   const void *b = (layout == Layout::RowMajor ? A : B);
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, kRocblasBF16, p.lda,
-                b, kRocblasBF16, p.ldb, &beta, C, kRocblasBF16, p.ldc, C,
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, kRocblasBF16,
+                p.lda, b, kRocblasBF16, p.ldb, &beta, C, kRocblasBF16, p.ldc, C,
                 kRocblasBF16, p.ldc, kRocblasF32, 0, 0, 0));
 }
 
@@ -222,7 +222,7 @@ void RocBlasBackend::gemm_strided_batched_bf16_device(
   if (batches == 0 || m == 0 || n == 0)
     return;
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
   using Fn = rocblas_status (*)(
       rocblas_handle, rocblas_operation, rocblas_operation, int, int, int,
@@ -237,10 +237,10 @@ void RocBlasBackend::gemm_strided_batched_bf16_device(
   auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, kRocblasBF16, p.lda,
-                sa, b, kRocblasBF16, p.ldb, sb, &beta, C, kRocblasBF16, p.ldc,
-                strideC, C, kRocblasBF16, p.ldc, strideC, batches, kRocblasF32,
-                0, 0, 0));
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, kRocblasBF16,
+                p.lda, sa, b, kRocblasBF16, p.ldb, sb, &beta, C, kRocblasBF16,
+                p.ldc, strideC, C, kRocblasBF16, p.ldc, strideC, batches,
+                kRocblasF32, 0, 0, 0));
 }
 
 void RocBlasBackend::gemm_strided_batched_device(
@@ -254,11 +254,12 @@ void RocBlasBackend::gemm_strided_batched_device(
   validate(layout, ta, tb, m, n, k, lda, ldb, ldc, A, B, C);
   if (batches == 0 || m == 0 || n == 0)
     return;
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   clap::rocblas_gemm_select::gemm_fp32_strided_batched(
-      handle, layout, ta, tb, m, n, k, alpha, static_cast<const float *>(A),
-      lda, strideA, static_cast<const float *>(B), ldb, strideB, beta,
+      device_handle, layout, ta, tb, m, n, k, alpha,
+      static_cast<const float *>(A), lda, strideA,
+      static_cast<const float *>(B), ldb, strideB, beta,
       static_cast<float *>(C), ldc, strideC, batches, stream);
 }
 
@@ -276,7 +277,7 @@ void RocBlasBackend::gemm_strided_batched_device(
   if (batches == 0 || m == 0 || n == 0)
     return;
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
@@ -293,8 +294,8 @@ void RocBlasBackend::gemm_strided_batched_device(
   auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, p.lda, sa, b, p.ldb,
-                sb, &beta, C, p.ldc, strideC, batches));
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k, &alpha, a, p.lda, sa, b,
+                p.ldb, sb, &beta, C, p.ldc, strideC, batches));
 }
 
 void RocBlasBackend::gemm_strided_batched_device(
@@ -315,7 +316,7 @@ void RocBlasBackend::gemm_strided_batched_device(
   if (!alpha || !beta)
     throw std::invalid_argument("Null complex GEMM scalar pointer");
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
@@ -336,7 +337,7 @@ void RocBlasBackend::gemm_strided_batched_device(
   auto sa = (layout == Layout::RowMajor ? strideB : strideA);
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
-  check((int)fn(handle, p.a, p.b, p.m, p.n, p.k,
+  check((int)fn(device_handle, p.a, p.b, p.m, p.n, p.k,
                 reinterpret_cast<const roc_complex *>(alpha), a, p.lda, sa, b,
                 p.ldb, sb, reinterpret_cast<const roc_complex *>(beta),
                 reinterpret_cast<roc_complex *>(C), p.ldc, strideC, batches));
@@ -361,7 +362,7 @@ void RocBlasBackend::gemm_strided_batched_device(
   if (!alpha || !beta)
     throw std::invalid_argument("Null complex GEMM scalar pointer");
 
-  set_stream(handle, stream);
+  set_stream(device_handle, stream);
 
   auto p = params(layout, ta, tb, m, n, k, lda, ldb, ldc);
 
@@ -383,7 +384,7 @@ void RocBlasBackend::gemm_strided_batched_device(
   auto sb = (layout == Layout::RowMajor ? strideA : strideB);
 
   check((int)fn(
-      handle, p.a, p.b, p.m, p.n, p.k,
+      device_handle, p.a, p.b, p.m, p.n, p.k,
       reinterpret_cast<const roc_DoubleComplex *>(alpha), a, p.lda, sa, b,
       p.ldb, sb, reinterpret_cast<const roc_DoubleComplex *>(beta),
       reinterpret_cast<roc_DoubleComplex *>(C), p.ldc, strideC, batches));

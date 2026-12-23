@@ -20,15 +20,28 @@
 
 namespace clap {
 
-RocBlasBackend::RocBlasBackend() {
+RocBlasBackend::RocBlasBackend() : handle(nullptr), device_handle(nullptr) {
   if (!dyn::loadHipAndRocblas()) {
     throw std::runtime_error("Failed to load HIP/rocBLAS dynamically.");
   }
 
   if (clap_rocblas_create_handle(&handle) != rocblas_status_success) {
-    throw std::runtime_error("Failed to create rocBLAS handle.");
+    throw std::runtime_error("Failed to create rocBLAS host handle.");
+  }
+
+  if (clap_rocblas_create_handle(&device_handle) != rocblas_status_success) {
+    clap_rocblas_destroy_handle(handle);
+    handle = nullptr;
+    throw std::runtime_error("Failed to create rocBLAS device handle.");
   }
 }
-RocBlasBackend::~RocBlasBackend() { clap_rocblas_destroy_handle(handle); }
+
+RocBlasBackend::~RocBlasBackend() {
+  if (device_handle != nullptr)
+    clap_rocblas_destroy_handle(device_handle);
+
+  if (handle != nullptr)
+    clap_rocblas_destroy_handle(handle);
+}
 
 } // namespace clap

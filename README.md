@@ -14,7 +14,7 @@ Currently, **CLAP** supports both CPU and GPU architectures, providing a unified
 
 ### Required Software
 
-- **ParaS Compiler** — Version **v0.5** or later
+- **ParaS Compiler** — Version **v2026.12** or later
 - **CMake** — Version **3.15** or later
 
 ### Supported Backends
@@ -22,7 +22,7 @@ Currently, **CLAP** supports both CPU and GPU architectures, providing a unified
 #### CPU Backend
 
 - **OpenBLAS**
-  - Recommended Version: **Latest Stable Release (0.3.30 or newer)**
+  - Recommended Version: **Latest Stable Release (0.3.34 or newer)**
 
 #### GPU Backends
 
@@ -37,7 +37,7 @@ Currently, **CLAP** supports both CPU and GPU architectures, providing a unified
 CLAP LAPACK also loads its libraries at runtime (`dlopen`). Install the one(s) for the hardware you will run on.
 
 - **LAPACK on CPU** (via OpenBLAS)
-  - Version: **OpenBLAS 0.3.30 or newer** built with LAPACK/LAPACKE (the same OpenBLAS used for BLAS)
+  - Version: **OpenBLAS 0.3.34 or newer** built with LAPACK/LAPACKE (the same OpenBLAS used for BLAS)
   - Libraries searched: `libopenblas.so`, `libopenblas.so.0`, `libopenblas64.so`, `liblapacke.so`, `liblapacke.so.3`
 
 - **NVIDIA cuSOLVER** (GPU)
@@ -213,7 +213,7 @@ CLAP_BACKEND=ROCM ./a.out         # MIOpen
 
 | Backend | Recommended Version |
 |----------|---------------------|
-| OpenBLAS | Latest Stable Release (0.3.30+) |
+| OpenBLAS | Latest Stable Release (0.3.34+) |
 | AMD rocBLAS | ROCm 7.1+ |
 | NVIDIA cuBLAS | CUDA Toolkit 12.2+ |
 | LAPACK (CPU, OpenBLAS) | OpenBLAS 0.3.30+ with LAPACK/LAPACKE |
